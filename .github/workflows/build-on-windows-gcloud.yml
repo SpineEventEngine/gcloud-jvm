@@ -27,7 +27,7 @@ jobs:
 
       # See: https://github.com/al-cheb/configure-pagefile-action
       - name: Configure Pagefile
-        uses: al-cheb/configure-pagefile-action@v1.3
+        uses: al-cheb/configure-pagefile-action@v1.5
 
       # This operation is specific to this repository.
       # This is required for the integration tests that authenticate to GCP
