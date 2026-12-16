@@ -37,8 +37,9 @@ import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Test
 
 /**
- * Supplements the Java-based [NamespaceIndexTest] with the cases on which the admission
- * of the requests of tenants relies.
+ * Tests how [NamespaceIndex] registers tenants, and tells if a tenant is registered.
+ *
+ * Supplements the Java-based [NamespaceIndexTest].
  *
  * Two indexes built on top of one Datastore instance stand for two server nodes,
  * or for one node before and after a restart.
@@ -122,7 +123,7 @@ internal class NamespaceIndexSpec {
                     val node = newIndex()
                     start.await()
                     node.keep(tenant)
-                    datastore.get(recordKeyOf(tenant))
+                    datastore.get(recordKeyOf(tenant)).shouldNotBeNull()
                 }
             }
             start.countDown()
@@ -142,18 +143,18 @@ internal class NamespaceIndexSpec {
             finishQuery.await()
             emptyList<Key>().iterator()
         }
-        val index = NamespaceIndex(
+        val slowIndex = NamespaceIndex(
             slowQuery, { _, _ -> }, true, NamespaceConverterFactory.defaults()
         )
         val known = newTenant()
-        index.keep(known)
+        slowIndex.keep(known)
 
         val executor = Executors.newFixedThreadPool(2)
         try {
-            val unknown = executor.submit<Boolean> { index.contains(newTenant()) }
+            val unknown = executor.submit<Boolean> { slowIndex.contains(newTenant()) }
             queryStarted.await(10, TimeUnit.SECONDS) shouldBe true
 
-            executor.submit<Boolean> { index.contains(known) }
+            executor.submit<Boolean> { slowIndex.contains(known) }
                 .get(10, TimeUnit.SECONDS) shouldBe true
 
             finishQuery.countDown()
