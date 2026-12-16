@@ -243,16 +243,17 @@ Pass the built environment to the builder of your `Application` with `setServerE
 import io.opentelemetry.kotlin.OpenTelemetry
 import io.spine.environment.DefaultMode
 import io.spine.server.ServerEnvironment
+import io.spine.server.serverEnvironment
 import io.spine.server.trace.otel.OtelTracerFactory
 
 fun tracedEnvironment(openTelemetry: OpenTelemetry): ServerEnvironment {
     val factory = OtelTracerFactory(openTelemetry)
-    return ServerEnvironment.newBuilder()
-        .under(DefaultMode::class.java) { env ->
-            env.use(factory)
+    return serverEnvironment {
+        under<DefaultMode> {
+            use(factory)
             // Also configure the storage, transport, and delivery here.
         }
-        .build()
+    }
 }
 ```
 
