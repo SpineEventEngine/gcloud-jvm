@@ -64,10 +64,11 @@ see [Migrating the event log](docs/event-log-migration.md).
 
 To run the application built on top of `gcloud-jvm`, Datastore instance requires some 
 preliminary configuration. In particular, the indexes for the Spine internal record types should 
-be set. Please notice a special index configuration for your custom `Aggregate` types.
+be set. Please note that the event store of each Bounded Context, and the event journal and
+the state history of each entity type need their own indexes.
 
-Please see the `datastore/config` folder the configuration files.
-The configuration file for tests is located at `./datastore/src/test/config/index.yaml`.
+Please see the [`datastore/config`](datastore/config/README.md) folder for the sample
+configuration files.
 
 Please see the [Google Cloud Platform documentation][datastore-index] for the details.
 
