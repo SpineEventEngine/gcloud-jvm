@@ -64,11 +64,11 @@ see [Migrating the event log](docs/event-log-migration.md).
 
 To run the application built on top of `gcloud-jvm`, Datastore instance requires some 
 preliminary configuration. In particular, the indexes for the Spine internal record types should 
-be set. Please note that the event store of each Bounded Context, and the event journal and
-the state history of each entity type need their own indexes.
+be set. The event store of each Bounded Context needs its own index. The entity types which read
+their recent events or record their state history need their own indexes too.
 
 Please see the [`datastore/config`](datastore/config/README.md) folder for the sample
-configuration files.
+configuration files. The comments in these files tell when each of the indexes is needed.
 
 Please see the [Google Cloud Platform documentation][datastore-index] for the details.
 
@@ -77,22 +77,27 @@ Please see the [Google Cloud Platform documentation][datastore-index] for the de
 ##### Custom indexes
 
 It is possible to store some of the Spine `Entity` fields in separate Datastore kind fields. 
-Such an approach is useful to optimize read-side querying. In this case more Datastore indexes may
- be created.
+Such an approach is useful to optimize read-side querying. In this case, more Datastore
+indexes may be needed.
 
 __Example:__
-Assuming you have a Projection type called `CustomerProjection`. Its state is declared in 
-the Protobuf type `my.company.Customer`. It has Entity Columns `country` and `companySize`. 
-Once you try to make a query in those Columns, the Datastore will fail with 
-an internal Exception. To prevent this, you should create an index for your `CustomerProjection`:
+Assume you have a Projection type called `CustomerProjection`. Its state is declared in
+the Protobuf type `my.company.Customer`, which has the columns `country` and `company_size`.
+A query for the customers of one country sorted by the company size fails with
+the `FAILED_PRECONDITION` error, unless there is an index for it:
 
 ```yaml
-- kind: my.company.Customer
-    ancestor: no
+indexes:
+  - kind: my.company.Customer
     properties:
-    - name: country
-    - name: companySize
+      - name: archived
+      - name: deleted
+      - name: country
+      - name: company_size
 ```
+
+The index starts with `archived` and `deleted`, because only active entities are queried
+by default. A query which only compares columns for equality needs no such index.
 
 ### Multi-tenant applications
 

@@ -270,7 +270,7 @@ final class NamespaceIndex implements TenantIndex {
         private static final String KEY_NAME = "tenant";
 
         /**
-         * The reason of the failure to add an entity whose key is already taken.
+         * The reason for the failure to add an entity whose key is already taken.
          */
         private static final String ALREADY_EXISTS = "ALREADY_EXISTS";
 

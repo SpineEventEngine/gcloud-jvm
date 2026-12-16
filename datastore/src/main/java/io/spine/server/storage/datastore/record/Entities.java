@@ -77,8 +77,8 @@ public final class Entities {
     /**
      * Retrieves a message of given type, assignable from {@code Message}, from an {@link Entity}.
      *
-     * @deprecated Please use {@link #toMessage(Entity, TypeName)} instead. A type URL identifies
-     *         a type by the type name alone.
+     * @deprecated Please use {@link #toMessage(Entity, TypeName)} instead,
+     *         as {@code TypeUrl} is deprecated in favor of {@code TypeName}.
      */
     @Deprecated
     @SuppressWarnings("TypeParameterUnusedInFormals" /* Rely on caller. */)
@@ -117,8 +117,8 @@ public final class Entities {
      * Retrieves a {@link Function} transforming {@linkplain Entity Entities} into
      * {@linkplain Message Messages} of the given type.
      *
-     * @deprecated Please use {@link #toMessage(TypeName)} instead. A type URL identifies
-     *         a type by the type name alone.
+     * @deprecated Please use {@link #toMessage(TypeName)} instead,
+     *         as {@code TypeUrl} is deprecated in favor of {@code TypeName}.
      */
     @Deprecated
     public static <M extends Message> Function<Entity, M> toMessage(TypeUrl type) {

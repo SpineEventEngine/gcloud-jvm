@@ -14,7 +14,6 @@ indexes:
   #
   # The kind is `<Context name>-Event`. If a System context persists its events, its kind is
   # `<Context name>_System-Event`, and it needs the same index.
-
   - kind: MyContext-Event
     properties:
       - name: type
@@ -25,9 +24,8 @@ indexes:
   # If `InboxStorageLayout` is set for `InboxMessage`s in `DatastoreStorageFactory`,
   # the messages are queried by their ancestor. In this case, add `ancestor: yes`
   # to both of the entries below.
-
-  # Serves `InboxStorage.readAll(ShardIndex, ...)`.
-
+  #
+  # This entry serves `InboxStorage.readAll(ShardIndex, ...)`.
   - kind: spine.server.delivery.InboxMessage
     properties:
       - name: inbox_shard
@@ -35,7 +33,6 @@ indexes:
       - name: version
 
   # Serves `InboxStorage.newestMessageToDeliver(ShardIndex)`.
-
   - kind: spine.server.delivery.InboxMessage
     properties:
       - name: inbox_shard
@@ -50,7 +47,6 @@ indexes:
   # `eventHistoryBackward()` or `eventHistoryContains()`.
   #
   # The kind is `<Protobuf type name of the entity state>-Event`.
-
   - kind: myapp.example.MyAggregate-Event
     properties:
       - name: entity_id
@@ -64,9 +60,8 @@ indexes:
   # Required only for the entities whose repositories call `recordStateHistory()`.
   #
   # The kind is `<Protobuf type name of the entity state>-EntityRecord`.
-
-  # Serves reading the recent states, from newer to older.
-
+  #
+  # This entry serves reading the recent states, from newer to older.
   - kind: myapp.example.MyAggregate-EntityRecord
     properties:
       - name: entity_id
@@ -76,7 +71,6 @@ indexes:
         direction: desc
 
   # Serves reading the state at the given time.
-
   - kind: myapp.example.MyAggregate-EntityRecord
     properties:
       - name: entity_id
@@ -96,7 +90,6 @@ indexes:
   # the column which is sorted by or compared.
   #
   # The kind is the Protobuf type name of the entity state.
-
   - kind: myapp.example.MyProjection
     properties:
       - name: archived

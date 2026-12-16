@@ -62,7 +62,7 @@ public final class DatastoreTenants {
      * @param datastore
      *         the {@link Datastore} to get the {@link TenantIndex} for
      * @return a new instance of the {@link TenantIndex}
-     * @see io.spine.server.storage.datastore.DatastoreStorageFactory#configureTenantIndex(io.spine.server.Application.Builder)
+     * @see io.spine.server.storage.datastore.DatastoreStorageFactory#configureTenantIndex
      *         for an alternative method, suitable if you already have an instance of
      *         {@code DatastoreStorageFactory}
      */

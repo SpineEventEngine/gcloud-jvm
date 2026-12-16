@@ -8,6 +8,7 @@ Depending on the mode in which your Datastore runs, choose either:
 Both files list the same indexes, because the framework runs the same queries in both modes.
 They are the indexes for the system records, such as `Event` and `InboxMessage`, and the samples
 for the records of your entities. The comments in the files tell which indexes are optional.
+When changing one of the files, please update the other one too.
 
 To use a sample:
 

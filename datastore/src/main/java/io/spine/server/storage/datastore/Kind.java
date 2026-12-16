@@ -86,8 +86,8 @@ public final class Kind extends StringTypeValue {
      * Creates a new {@code Kind} using the {@code TypeName} form of
      * the passed {@code TypeUrl} as the {@code Kind}'s name.
      *
-     * @deprecated Please use {@link #of(TypeName)} instead. A type URL identifies a type
-     *         by the type name alone.
+     * @deprecated Please use {@link #of(TypeName)} instead, as {@code TypeUrl}
+     *         is deprecated in favor of {@code TypeName}.
      */
     @Deprecated
     public static Kind of(TypeUrl typeUrl) {
