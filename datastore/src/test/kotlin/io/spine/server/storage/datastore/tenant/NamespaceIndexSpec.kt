@@ -15,7 +15,9 @@
 package io.spine.server.storage.datastore.tenant
 
 import com.google.cloud.datastore.Datastore
+import com.google.cloud.datastore.DatastoreException
 import com.google.cloud.datastore.Entity
+import com.google.cloud.datastore.FullEntity
 import com.google.cloud.datastore.Key
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
@@ -230,6 +232,38 @@ internal class NamespaceIndexSpec {
         datastore.put(dataIn("Vtenant-at-$suffix"))
 
         index.contains(tenant) shouldBe true
+    }
+
+    @Test
+    fun `fail to register a tenant if Datastore fails`() {
+        val tenant = newTenant()
+        val failure = DatastoreException(14, "Try again later.", "UNAVAILABLE")
+        val failingIndex = indexFailingToAdd(failure)
+
+        shouldThrow<DatastoreException> { failingIndex.keep(tenant) } shouldBe failure
+        failingIndex.contains(tenant) shouldBe false
+    }
+
+    @Test
+    fun `fail to register a tenant if the record of the namespace disappears`() {
+        val tenant = newTenant()
+        // Datastore tells that the record exists, but there is no record to read.
+        val failure = DatastoreException(6, "Entity already exists.", "ALREADY_EXISTS")
+        val failingIndex = indexFailingToAdd(failure)
+
+        shouldThrow<DatastoreException> { failingIndex.keep(tenant) } shouldBe failure
+        failingIndex.contains(tenant) shouldBe false
+    }
+
+    /**
+     * Creates an index on top of the Datastore which throws the given exception when
+     * adding an entity.
+     */
+    private fun indexFailingToAdd(failure: DatastoreException): TenantIndex {
+        val failing = object : Datastore by datastore {
+            override fun add(entity: FullEntity<*>): Entity = throw failure
+        }
+        return DatastoreTenants.index(failing, NamespaceConverterFactory.defaults())
     }
 
     private fun newIndex(
