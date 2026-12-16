@@ -123,6 +123,12 @@ The call stores a `spine.server.tenant.Tenant` record in the Datastore namespace
 so the other nodes of the application see the tenant too. The tenants that already have data
 in Datastore need no registration.
 
+Datastore does not allow `@` in the names of namespaces, so it is replaced with `-at-`. Because of
+this, the tenants `user@example.com` and `user-at-example.com` have the same namespace. Only one of
+them can be registered: `keep()` fails for the other one, and its requests are refused. Please
+register the existing tenants with such IDs. Until then, the requests of both are served, because
+the data does not tell which of the two tenants it belongs to.
+
 ### Testing
 
 This section describes testing the `gcloud-jvm` library itself.

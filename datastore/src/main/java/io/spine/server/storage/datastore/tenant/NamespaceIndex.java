@@ -27,17 +27,21 @@ import io.spine.core.TenantId;
 import io.spine.server.storage.datastore.Kind;
 import io.spine.server.tenant.Tenant;
 import io.spine.server.tenant.TenantIndex;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.google.common.base.Preconditions.checkNotNull;
+import static com.google.common.base.Preconditions.checkState;
 import static io.spine.server.storage.datastore.record.Entities.fromMessage;
+import static io.spine.server.storage.datastore.record.Entities.toMessage;
 import static io.spine.server.storage.datastore.tenant.NamespaceConverter.NOT_A_TENANT;
 import static java.util.Objects.requireNonNull;
 
@@ -59,12 +63,13 @@ final class NamespaceIndex implements TenantIndex {
     private final Set<Namespace> cache = ConcurrentHashMap.newKeySet();
 
     /**
-     * The namespaces known to hold a record of the tenant.
+     * The tenants known to be registered, by their namespaces.
      *
      * <p>Kept apart from the {@link #cache}, because a namespace found by a query may exist
-     * only because of the data which can be deleted later.
+     * only because of the data which can be deleted later. Also, the name of a namespace may not
+     * be enough to tell the tenant, see {@link Namespace#isAmbiguous()}.
      */
-    private final Set<Namespace> registered = ConcurrentHashMap.newKeySet();
+    private final Map<Namespace, TenantId> owners = new ConcurrentHashMap<>();
     private final NamespaceQuery namespaceQuery;
     private final TenantRegistry registry;
     private final NamespaceConverterFactory converterFactory;
@@ -98,17 +103,25 @@ final class NamespaceIndex implements TenantIndex {
      *
      * @param id
      *         the ID to ensure
+     * @throws IllegalStateException
+     *         if another tenant is registered in the same namespace. This happens if the IDs of
+     *         the tenants differ only in having {@code @} or {@code -at-}. Such tenants would
+     *         share their data.
      */
     @Override
     public void keep(TenantId id) {
         checkNotNull(id);
         var namespace = namespaceOf(id);
-        if (registered.contains(namespace)) {
-            return;
+        var owner = owners.get(namespace);
+        if (owner == null) {
+            owner = registry.register(id, namespace);
+            owners.put(namespace, owner);
+            cache.add(namespace);
         }
-        registry.register(id, namespace);
-        registered.add(namespace);
-        cache.add(namespace);
+        checkState(owner.equals(id),
+                   "Cannot register the tenant `%s`: its namespace `%s` belongs to the tenant" +
+                           " `%s`.",
+                   id, namespace, owner);
     }
 
     /**
@@ -117,6 +130,10 @@ final class NamespaceIndex implements TenantIndex {
      * <p>Answers from the in-memory cache of the known namespaces. If the namespace of the tenant
      * is not there, queries Datastore for the existing namespaces.
      *
+     * <p>If the namespace may correspond to several IDs, only the ID of the registered tenant is
+     * accepted. If no tenant is registered in such a namespace, but it has data, any of these IDs
+     * is accepted, because the data does not tell whose it is.
+     *
      * <p>The cache never forgets a namespace. If a tenant was not
      * {@linkplain #keep(TenantId) registered}, and all its data is deleted, this index has
      * the tenant until the application restarts, while the other nodes may not have it.
@@ -124,7 +141,32 @@ final class NamespaceIndex implements TenantIndex {
     @Override
     public boolean contains(TenantId id) {
         checkNotNull(id);
-        return contains(namespaceOf(id));
+        var namespace = namespaceOf(id);
+        if (!contains(namespace)) {
+            return false;
+        }
+        var owner = ownerOf(namespace);
+        return owner == null || owner.equals(id);
+    }
+
+    /**
+     * Obtains the ID of the tenant registered in the given namespace.
+     *
+     * <p>Queries Datastore only if the tenant cannot be told by the name of the namespace.
+     *
+     * @return the ID, or {@code null} if the name of the namespace is enough to tell the tenant,
+     *         or if no tenant is registered in the namespace
+     */
+    private @Nullable TenantId ownerOf(Namespace namespace) {
+        var known = owners.get(namespace);
+        if (known != null || !namespace.isAmbiguous()) {
+            return known;
+        }
+        var stored = registry.find(namespace);
+        if (stored != null) {
+            owners.put(namespace, stored);
+        }
+        return stored;
     }
 
     private Namespace namespaceOf(TenantId id) {
@@ -139,7 +181,8 @@ final class NamespaceIndex implements TenantIndex {
         for (var namespace : cache) {
             var tenantId = namespace.toTenantId();
             if (!NOT_A_TENANT.equals(tenantId)) {
-                result.add(tenantId);
+                var owner = ownerOf(namespace);
+                result.add(owner != null ? owner : tenantId);
             }
         }
         return result;
@@ -249,9 +292,19 @@ final class NamespaceIndex implements TenantIndex {
         /**
          * Stores the tenant with the given ID in the given namespace.
          *
-         * <p>Does nothing if the tenant is already stored.
+         * <p>Does nothing if the namespace already has a stored tenant.
+         *
+         * @return the ID of the tenant stored in the namespace, which differs from the given one
+         *         if another tenant was stored there before
          */
-        void register(TenantId id, Namespace namespace);
+        TenantId register(TenantId id, Namespace namespace);
+
+        /**
+         * Finds the ID of the tenant stored in the given namespace.
+         *
+         * @return the ID, or {@code null} if there is no stored tenant
+         */
+        @Nullable TenantId find(Namespace namespace);
     }
 
     /**
@@ -262,6 +315,7 @@ final class NamespaceIndex implements TenantIndex {
     private static class DefaultTenantRegistry implements TenantRegistry {
 
         private static final Kind TENANT_KIND = Kind.of(Tenant.class);
+        private static final TypeName TENANT_TYPE = TypeName.of(Tenant.class);
 
         /**
          * The name of the key of the record, the same in each namespace, as a namespace
@@ -281,23 +335,42 @@ final class NamespaceIndex implements TenantIndex {
         }
 
         @Override
-        public void register(TenantId id, Namespace namespace) {
-            var key = datastore.newKeyFactory()
-                               .setNamespace(namespace.value())
-                               .setKind(TENANT_KIND.value())
-                               .newKey(KEY_NAME);
+        public TenantId register(TenantId id, Namespace namespace) {
             var tenant = Tenant.newBuilder()
                     .setId(id)
                     .setWhenCreated(Time.currentTime())
                     .build();
             try {
-                datastore.add(fromMessage(tenant, key));
+                datastore.add(fromMessage(tenant, keyIn(namespace)));
+                return id;
             } catch (DatastoreException e) {
                 // Another node may have registered the tenant.
                 if (!ALREADY_EXISTS.equals(e.getReason())) {
                     throw e;
                 }
+                var stored = find(namespace);
+                if (stored == null) { // The record was deleted in the meantime.
+                    throw e;
+                }
+                return stored;
             }
+        }
+
+        @Override
+        public @Nullable TenantId find(Namespace namespace) {
+            var entity = datastore.get(keyIn(namespace));
+            if (entity == null) {
+                return null;
+            }
+            Tenant tenant = toMessage(entity, TENANT_TYPE);
+            return tenant.getId();
+        }
+
+        private Key keyIn(Namespace namespace) {
+            return datastore.newKeyFactory()
+                            .setNamespace(namespace.value())
+                            .setKind(TENANT_KIND.value())
+                            .newKey(KEY_NAME);
         }
     }
 

@@ -270,7 +270,8 @@ final class NamespaceIndexTest {
     }
 
     private static NamespaceIndex nsIndexFor(NamespaceIndex.NamespaceQuery namespaceQuery) {
-        return new NamespaceIndex(namespaceQuery, (id, namespace) -> {}, true, converterFactory);
+        var registry = new InMemoryTenantRegistry();
+        return new NamespaceIndex(namespaceQuery, registry, true, converterFactory);
     }
 
     private static NamespaceIndex nsIndex() {

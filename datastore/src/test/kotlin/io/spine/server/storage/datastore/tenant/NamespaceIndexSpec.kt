@@ -17,6 +17,7 @@ package io.spine.server.storage.datastore.tenant
 import com.google.cloud.datastore.Datastore
 import com.google.cloud.datastore.Entity
 import com.google.cloud.datastore.Key
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.collections.shouldContain
 import io.kotest.matchers.collections.shouldHaveSize
 import io.kotest.matchers.collections.shouldNotContain
@@ -144,7 +145,7 @@ internal class NamespaceIndexSpec {
             emptyList<Key>().iterator()
         }
         val slowIndex = NamespaceIndex(
-            slowQuery, { _, _ -> }, true, NamespaceConverterFactory.defaults()
+            slowQuery, InMemoryTenantRegistry(), true, NamespaceConverterFactory.defaults()
         )
         val known = newTenant()
         slowIndex.keep(known)
@@ -177,6 +178,60 @@ internal class NamespaceIndexSpec {
         datastore.get(recordKeyOf(tenant, "$prefix.V${tenant.value}")).shouldNotBeNull()
     }
 
+    @Test
+    fun `tell apart the tenants whose IDs correspond to the same namespace`() {
+        val suffix = newUuid()
+        val registered = tenantId { value = "tenant-at-$suffix" }
+        val stranger = tenantId { value = "tenant@$suffix" }
+        index.keep(registered)
+
+        // The first index knows the tenant, and the second one finds it in Datastore.
+        listOf(index, newIndex()).forEach {
+            it.contains(stranger) shouldBe false
+            it.contains(registered) shouldBe true
+            it.all() shouldContain registered
+            it.all() shouldNotContain stranger
+        }
+    }
+
+    @Test
+    fun `have a registered tenant with the 'at' symbol in the ID`() {
+        val suffix = newUuid()
+        val registered = tenantId { value = "tenant@$suffix" }
+        val stranger = tenantId { value = "tenant-at-$suffix" }
+        index.keep(registered)
+
+        listOf(index, newIndex()).forEach {
+            it.contains(registered) shouldBe true
+            it.contains(stranger) shouldBe false
+            it.all() shouldContain registered
+            it.all() shouldNotContain stranger
+        }
+    }
+
+    @Test
+    fun `not register a tenant in the namespace of another tenant`() {
+        val suffix = newUuid()
+        val registered = tenantId { value = "tenant-at-$suffix" }
+        val colliding = tenantId { value = "tenant@$suffix" }
+        index.keep(registered)
+
+        listOf(index, newIndex()).forEach {
+            shouldThrow<IllegalStateException> { it.keep(colliding) }
+            it.contains(colliding) shouldBe false
+            it.contains(registered) shouldBe true
+        }
+    }
+
+    @Test
+    fun `have a tenant with data and the 'at' symbol in the ID, even if not registered`() {
+        val suffix = newUuid()
+        val tenant = tenantId { value = "tenant@$suffix" }
+        datastore.put(dataIn("Vtenant-at-$suffix"))
+
+        index.contains(tenant) shouldBe true
+    }
+
     private fun newIndex(
         converters: NamespaceConverterFactory = NamespaceConverterFactory.defaults()
     ): TenantIndex = DatastoreTenants.index(datastore, converters)
@@ -189,9 +244,11 @@ internal class NamespaceIndexSpec {
             .setKind(Kind.of(Tenant::class.java).value())
             .newKey("tenant")
 
-    private fun dataOf(tenant: TenantId): Entity {
+    private fun dataOf(tenant: TenantId): Entity = dataIn("V${tenant.value}")
+
+    private fun dataIn(namespace: String): Entity {
         val key = datastore.newKeyFactory()
-            .setNamespace("V${tenant.value}")
+            .setNamespace(namespace)
             .setKind("data")
             .newKey("some-data")
         return Entity.newBuilder(key).build()
