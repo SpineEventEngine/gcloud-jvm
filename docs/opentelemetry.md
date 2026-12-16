@@ -237,7 +237,7 @@ Wire the `OpenTelemetry` instance from Step 2 into an `OtelTracerFactory`, and r
 factory with the server environment. The example registers it for `DefaultMode` — the
 built-in environment that is active whenever the server is not running tests; register it
 under your own `io.spine.environment.EnvironmentType` instead if your application defines one.
-Do this once, at start-up.
+Pass the built environment to the builder of your `Application` with `setServerEnvironment()`.
 
 ```kotlin
 import io.opentelemetry.kotlin.OpenTelemetry
@@ -245,11 +245,14 @@ import io.spine.environment.DefaultMode
 import io.spine.server.ServerEnvironment
 import io.spine.server.trace.otel.OtelTracerFactory
 
-fun enableTracing(openTelemetry: OpenTelemetry) {
+fun tracedEnvironment(openTelemetry: OpenTelemetry): ServerEnvironment {
     val factory = OtelTracerFactory(openTelemetry)
-    ServerEnvironment
-        .`when`(DefaultMode::class.java)
-        .use(factory)
+    return ServerEnvironment.newBuilder()
+        .under(DefaultMode::class.java) { env ->
+            env.use(factory)
+            // Also configure the storage, transport, and delivery here.
+        }
+        .build()
 }
 ```
 

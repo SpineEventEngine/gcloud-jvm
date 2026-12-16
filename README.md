@@ -94,6 +94,30 @@ an internal Exception. To prevent this, you should create an index for your `Cus
     - name: companySize
 ```
 
+### Multi-tenant applications
+
+An application serves only the requests of the tenants present in its tenant index. To keep
+the index in the same Datastore instance, configure the builder of the `Application` using
+the storage factory:
+
+```java
+var builder = Application.newBuilder()
+        .setServerEnvironment(environment)
+        .add(contextBuilder);
+var application = storageFactory.configureTenantIndex(builder)
+                                .build();
+```
+
+Register each new tenant when its onboarding is done, before it sends requests:
+
+```java
+application.tenantIndex().keep(tenantId);
+```
+
+The call stores a `spine.server.tenant.Tenant` record in the Datastore namespace of the tenant,
+so the other nodes of the application see the tenant too. The tenants that already have data
+in Datastore need no registration.
+
 ### Testing
 
 This section describes testing the `gcloud-jvm` library itself.

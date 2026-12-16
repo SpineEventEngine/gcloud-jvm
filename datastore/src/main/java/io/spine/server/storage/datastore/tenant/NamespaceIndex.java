@@ -1,50 +1,43 @@
 /*
- * Copyright 2023, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore.tenant;
 
 import com.google.cloud.datastore.Datastore;
+import com.google.cloud.datastore.DatastoreException;
 import com.google.cloud.datastore.Entity;
 import com.google.cloud.datastore.Key;
 import com.google.cloud.datastore.KeyQuery;
 import com.google.cloud.datastore.Query;
 import com.google.common.base.Function;
 import com.google.common.collect.Iterators;
+import io.spine.base.Time;
 import io.spine.core.TenantId;
 import io.spine.server.storage.datastore.Kind;
+import io.spine.server.tenant.Tenant;
 import io.spine.server.tenant.TenantIndex;
 import org.jspecify.annotations.Nullable;
 
 import javax.annotation.concurrent.ThreadSafe;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Objects;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static com.google.common.collect.Sets.newHashSet;
+import static io.spine.server.storage.datastore.record.Entities.fromMessage;
 import static io.spine.server.storage.datastore.tenant.NamespaceConverter.NOT_A_TENANT;
 import static java.util.Objects.requireNonNull;
 
@@ -56,31 +49,52 @@ final class NamespaceIndex implements TenantIndex {
 
     private static final Kind NAMESPACE_KIND = Kind.ofNamespace();
 
-    private final Set<Namespace> cache = new HashSet<>();
-    private final Object lock = new Object();
+    /**
+     * The namespaces known to exist, either because they hold data,
+     * or because their tenants were registered via this index.
+     *
+     * <p>The set only grows, and is safe to access concurrently. This way, the lookups of
+     * the known tenants never wait for a query to Datastore.
+     */
+    private final Set<Namespace> cache = ConcurrentHashMap.newKeySet();
+
+    /**
+     * The namespaces known to hold a record of the tenant.
+     *
+     * <p>Kept apart from the {@link #cache}, because a namespace found by a query may exist
+     * only because of the data which can be deleted later.
+     */
+    private final Set<Namespace> registered = ConcurrentHashMap.newKeySet();
     private final NamespaceQuery namespaceQuery;
+    private final TenantRegistry registry;
     private final NamespaceConverterFactory converterFactory;
     private final boolean multitenant;
 
     NamespaceIndex(Datastore datastore, boolean multitenant, NamespaceConverterFactory converterFactory) {
         this(new DefaultNamespaceQuery(datastore),
+             new DefaultTenantRegistry(datastore),
              multitenant,
              converterFactory
         );
     }
 
     NamespaceIndex(NamespaceQuery namespaceQuery,
+                   TenantRegistry registry,
                    boolean multitenant,
                    NamespaceConverterFactory converterFactory) {
         this.namespaceQuery = checkNotNull(namespaceQuery);
-        this.converterFactory = converterFactory;
+        this.registry = checkNotNull(registry);
+        this.converterFactory = checkNotNull(converterFactory);
         this.multitenant = multitenant;
     }
 
     /**
      * {@inheritDoc}
      *
-     * <p>If the ID is not found, writes the ID into the in-mem cache.
+     * <p>Stores a {@link Tenant} record in the namespace of the tenant, unless it is already there.
+     * A Datastore namespace exists only while it has entities, so this record makes the tenant
+     * visible to the other server nodes, and keeps it after a restart, even if the tenant
+     * has no other data.
      *
      * @param id
      *         the ID to ensure
@@ -88,27 +102,47 @@ final class NamespaceIndex implements TenantIndex {
     @Override
     public void keep(TenantId id) {
         checkNotNull(id);
-        synchronized (lock) {
-            cache.add(Namespace.of(id, multitenant, converterFactory));
+        var namespace = namespaceOf(id);
+        if (registered.contains(namespace)) {
+            return;
         }
+        registry.register(id, namespace);
+        registered.add(namespace);
+        cache.add(namespace);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Answers from the in-memory cache of the known namespaces. If the namespace of the tenant
+     * is not there, queries Datastore for the existing namespaces.
+     *
+     * <p>The cache never forgets a namespace. If a tenant was not
+     * {@linkplain #keep(TenantId) registered}, and all its data is deleted, this index has
+     * the tenant until the application restarts, while the other nodes may not have it.
+     */
+    @Override
+    public boolean contains(TenantId id) {
+        checkNotNull(id);
+        return contains(namespaceOf(id));
+    }
+
+    private Namespace namespaceOf(TenantId id) {
+        return Namespace.of(id, multitenant, converterFactory);
     }
 
     @Override
     public Set<TenantId> all() {
-        synchronized (lock) {
-            fetchNamespaces();
+        fetchNamespaces();
 
-            Set<TenantId> result = new HashSet<>(cache.size());
-            for (var namespace : cache) {
-                if (namespace != null) {
-                    var tenantId = namespace.toTenantId();
-                    if (!NOT_A_TENANT.equals(tenantId)) {
-                        result.add(tenantId);
-                    }
-                }
+        Set<TenantId> result = new HashSet<>(cache.size());
+        for (var namespace : cache) {
+            var tenantId = namespace.toTenantId();
+            if (!NOT_A_TENANT.equals(tenantId)) {
+                result.add(tenantId);
             }
-            return result;
         }
+        return result;
     }
 
     /**
@@ -123,7 +157,7 @@ final class NamespaceIndex implements TenantIndex {
     }
 
     /**
-     * Preforms no action.
+     * Performs no action.
      */
     @Override
     public void close() {
@@ -148,30 +182,23 @@ final class NamespaceIndex implements TenantIndex {
             return true;
         }
 
-        synchronized (lock) {
-            var cachedNamespace = cache.contains(namespace);
-            if (cachedNamespace) {
-                return true;
-            }
-
-            fetchNamespaces();
-            var result = cache.contains(namespace);
-            return result;
+        if (cache.contains(namespace)) {
+            return true;
         }
+        fetchNamespaces();
+        return cache.contains(namespace);
     }
 
     /**
      * Fetches the namespaces from the Datastore into the in-mem cache.
      */
     private void fetchNamespaces() {
-        var existingNamespaces = namespaceQuery.run();
-        Set<Namespace> newNamespaces = newHashSet();
         var unpacker = new NamespaceUnpacker(multitenant, converterFactory);
-        var extractedNamespaces = Iterators.transform(existingNamespaces, unpacker);
-        Iterators.addAll(newNamespaces, extractedNamespaces);
+        var namespaces = Iterators.transform(namespaceQuery.run(), unpacker);
 
-        // Never delete tenants, only add new ones
-        cache.addAll(newNamespaces);
+        // Never delete tenants, only add new ones.
+        // The default namespace has no name, and is unpacked to `null`.
+        Iterators.addAll(cache, Iterators.filter(namespaces, Objects::nonNull));
     }
 
     /**
@@ -211,6 +238,66 @@ final class NamespaceIndex implements TenantIndex {
                                     .build();
             Iterator<Key> result = datastore.run(query);
             return result;
+        }
+    }
+
+    /**
+     * Stores the fact that the application has a tenant.
+     */
+    interface TenantRegistry {
+
+        /**
+         * Stores the tenant with the given ID in the given namespace.
+         *
+         * <p>Does nothing if the tenant is already stored.
+         */
+        void register(TenantId id, Namespace namespace);
+    }
+
+    /**
+     * A default implementation of the {@link TenantRegistry}.
+     *
+     * <p>Stores one {@link Tenant} record in the namespace of each registered tenant.
+     */
+    private static class DefaultTenantRegistry implements TenantRegistry {
+
+        private static final Kind TENANT_KIND = Kind.of(Tenant.class);
+
+        /**
+         * The name of the key of the record, the same in each namespace, as a namespace
+         * belongs to one tenant.
+         */
+        private static final String KEY_NAME = "tenant";
+
+        /**
+         * The reason of the failure to add an entity whose key is already taken.
+         */
+        private static final String ALREADY_EXISTS = "ALREADY_EXISTS";
+
+        private final Datastore datastore;
+
+        private DefaultTenantRegistry(Datastore datastore) {
+            this.datastore = checkNotNull(datastore);
+        }
+
+        @Override
+        public void register(TenantId id, Namespace namespace) {
+            var key = datastore.newKeyFactory()
+                               .setNamespace(namespace.value())
+                               .setKind(TENANT_KIND.value())
+                               .newKey(KEY_NAME);
+            var tenant = Tenant.newBuilder()
+                    .setId(id)
+                    .setWhenCreated(Time.currentTime())
+                    .build();
+            try {
+                datastore.add(fromMessage(tenant, key));
+            } catch (DatastoreException e) {
+                // Another node may have registered the tenant.
+                if (!ALREADY_EXISTS.equals(e.getReason())) {
+                    throw e;
+                }
+            }
         }
     }
 

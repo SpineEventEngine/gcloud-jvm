@@ -1,27 +1,15 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore;
@@ -33,8 +21,11 @@ import com.google.cloud.datastore.Key;
 import com.google.common.testing.NullPointerTester;
 import io.spine.base.Identifier;
 import io.spine.core.TenantId;
+import io.spine.environment.Tests;
+import io.spine.server.Application;
 import io.spine.server.BoundedContext;
 import io.spine.server.ContextSpec;
+import io.spine.server.ServerEnvironment;
 import io.spine.server.entity.storage.SpecScanner;
 import io.spine.server.storage.RecordSpec;
 import io.spine.server.storage.RecordStorage;
@@ -58,7 +49,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static com.google.common.truth.Truth.assertThat;
-import static io.spine.server.ContextSpec.multitenant;
+import static io.spine.server.ContextSpec.multiTenant;
 import static io.spine.server.storage.datastore.given.DatastoreStorageFactoryTestEnv.factoryFor;
 import static io.spine.server.storage.datastore.given.TestEnvironment.singleTenantSpec;
 import static io.spine.server.storage.datastore.given.TestRecordSpec.taskSpec;
@@ -100,7 +91,7 @@ final class DatastoreStorageFactoryTest {
         StorageFactory factory = factoryFor(datastore);
         RecordStorage<?, ?> storage =
                 factory.createRecordStorage(TestEnvironment.multiTenantSpec(), StgProjectAggregate.spec());
-        assertTrue(storage.isMultitenant());
+        assertTrue(storage.isMultiTenant());
         storage.close();
     }
 
@@ -145,7 +136,7 @@ final class DatastoreStorageFactoryTest {
                 .toBuilder()
                 .setNamespace(namespace)
                 .build();
-        var spec = multitenant(testName());
+        var spec = multiTenant(testName());
         var datastore = options.getService();
         var factory = factoryFor(datastore);
         var storage =
@@ -163,7 +154,7 @@ final class DatastoreStorageFactoryTest {
         var tenant = TenantId.newBuilder()
                 .setValue("your-company")
                 .build();
-        var spec = multitenant(testName());
+        var spec = multiTenant(testName());
         var datastore = local();
         var factory = factoryFor(datastore);
         var storage =
@@ -176,17 +167,23 @@ final class DatastoreStorageFactoryTest {
     }
 
     @Test
-    @DisplayName("configure `BoundedContextBuilder` with the `TenantIndex`")
-    void testProduceBcBuilder() {
+    @DisplayName("configure `Application` with the `TenantIndex`")
+    void testConfigureTenantIndex() {
         DatastoreStorageFactory factory = TestDatastoreStorageFactory.local();
-        var builder = BoundedContext.multitenant(testName());
-        assertThat(builder.hasTenantIndex())
-              .isFalse();
-        var updatedIndex = factory.configureTenantIndex(builder)
-                                  .getTenantIndex();
-        assertThat(updatedIndex)
-              .isNotNull();
-        assertThat(updatedIndex).isInstanceOf(TestNamespaceIndex.getType());
+        var environment = ServerEnvironment.newBuilder()
+                .under(Tests.class, env -> env.use(factory))
+                .build();
+        var builder = Application.newBuilder()
+                .setServerEnvironment(environment)
+                .add(BoundedContext.multiTenant(testName()));
+        var application = factory.configureTenantIndex(builder)
+                                 .build();
+        try {
+            assertThat(application.tenantIndex())
+                    .isInstanceOf(TestNamespaceIndex.getType());
+        } finally {
+            application.close();
+        }
     }
 
     @Nested

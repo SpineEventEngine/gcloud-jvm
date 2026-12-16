@@ -17,7 +17,7 @@ package io.spine.server.storage.datastore.query;
 import com.google.cloud.datastore.Entity;
 import com.google.protobuf.Message;
 import io.spine.server.storage.datastore.record.Entities;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.Objects;
 import java.util.function.Function;
@@ -34,15 +34,15 @@ import static com.google.common.collect.ImmutableList.toImmutableList;
  */
 abstract class ToRecords<R extends Message> implements Function<IntermediateResult, Iterable<R>> {
 
-    private final TypeUrl recordType;
+    private final TypeName recordType;
 
     /**
      * Creates an instance of this function.
      *
      * @param type
-     *         a type URL of records to convert
+     *         the type name of records to convert
      */
-    ToRecords(TypeUrl type) {
+    ToRecords(TypeName type) {
         recordType = type;
     }
 
