@@ -1,27 +1,15 @@
 /*
- * Copyright 2023, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore.record;
@@ -32,15 +20,17 @@ import com.google.cloud.datastore.Entity;
 import com.google.cloud.datastore.Key;
 import com.google.protobuf.Any;
 import com.google.protobuf.ByteString;
-import com.google.protobuf.Internal;
 import com.google.protobuf.Message;
+import io.spine.protobuf.Messages;
+import io.spine.type.TypeName;
 import io.spine.type.TypeUrl;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.Function;
 
 import static com.google.common.base.Preconditions.checkNotNull;
-import static com.google.common.base.Preconditions.checkState;
+import static io.spine.protobuf.AnyPacker.TYPE_URL_PREFIX;
+import static io.spine.protobuf.AnyPacker.TYPE_URL_SEPARATOR;
 import static io.spine.protobuf.AnyPacker.unpack;
 
 /**
@@ -68,13 +58,13 @@ public final class Entities {
      * @param entity
      *         source {@link Entity} to get message form
      * @param type
-     *         {@link TypeUrl} of required message
+     *         {@link TypeName} of required message
      * @param <M>
      *         required message type
      * @return message contained in the {@link Entity}
      */
     @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"} /* Rely on caller. */)
-    public static <M extends Message> M toMessage(@Nullable Entity entity, TypeUrl type) {
+    public static <M extends Message> M toMessage(@Nullable Entity entity, TypeName type) {
         checkNotNull(type);
         if (entity == null) {
             return defaultMessage(type);
@@ -84,13 +74,25 @@ public final class Entities {
         return result;
     }
 
-    private static Any toAny(Entity entity, TypeUrl type) {
-        var typeName = type.value();
+    /**
+     * Retrieves a message of given type, assignable from {@code Message}, from an {@link Entity}.
+     *
+     * @deprecated Please use {@link #toMessage(Entity, TypeName)} instead,
+     *         as {@code TypeUrl} is deprecated in favor of {@code TypeName}.
+     */
+    @Deprecated
+    @SuppressWarnings("TypeParameterUnusedInFormals" /* Rely on caller. */)
+    public static <M extends Message> M toMessage(@Nullable Entity entity, TypeUrl type) {
+        checkNotNull(type);
+        return toMessage(entity, type.typeName());
+    }
+
+    private static Any toAny(Entity entity, TypeName type) {
         var value = entity.getBlob(bytes);
         var valueBytes = ByteString.copyFrom(value.toByteArray());
         var result = Any.newBuilder()
                 .setValue(valueBytes)
-                .setTypeUrl(typeName)
+                .setTypeUrl(TYPE_URL_PREFIX + TYPE_URL_SEPARATOR + type.value())
                 .build();
         return result;
     }
@@ -106,9 +108,22 @@ public final class Entities {
      * @return a {@link Function} transforming {@linkplain Entity Entities} into
      *         {@linkplain Message Messages}
      */
-    public static <M extends Message> Function<Entity, M> toMessage(TypeUrl type) {
+    public static <M extends Message> Function<Entity, M> toMessage(TypeName type) {
         checkNotNull(type);
         return entity -> toMessage(entity, type);
+    }
+
+    /**
+     * Retrieves a {@link Function} transforming {@linkplain Entity Entities} into
+     * {@linkplain Message Messages} of the given type.
+     *
+     * @deprecated Please use {@link #toMessage(TypeName)} instead,
+     *         as {@code TypeUrl} is deprecated in favor of {@code TypeName}.
+     */
+    @Deprecated
+    public static <M extends Message> Function<Entity, M> toMessage(TypeUrl type) {
+        checkNotNull(type);
+        return toMessage(type.typeName());
     }
 
     /**
@@ -150,14 +165,9 @@ public final class Entities {
         return builder;
     }
 
-    @SuppressWarnings({"unchecked", "TypeParameterUnusedInFormals"} /* Rely on caller. */)
-    private static <M extends Message> M defaultMessage(TypeUrl type) {
-        var messageClass = (Class<M>) type.toJavaClass();
-        checkState(messageClass != null,
-                   "Not found class for type url \"%s\". Try to rebuild the project.",
-                   type.typeName()
-                       .value());
-        var message = Internal.getDefaultInstance(messageClass);
-        return message;
+    @SuppressWarnings("TypeParameterUnusedInFormals" /* Rely on caller. */)
+    private static <M extends Message> M defaultMessage(TypeName type) {
+        Class<M> messageClass = type.toMessageClass();
+        return Messages.getDefaultInstance(messageClass);
     }
 }

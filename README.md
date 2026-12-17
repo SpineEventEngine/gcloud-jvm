@@ -64,10 +64,11 @@ see [Migrating the event log](docs/event-log-migration.md).
 
 To run the application built on top of `gcloud-jvm`, Datastore instance requires some 
 preliminary configuration. In particular, the indexes for the Spine internal record types should 
-be set. Please notice a special index configuration for your custom `Aggregate` types.
+be set. The event store of each Bounded Context needs its own index. The entity types which read
+their recent events or record their state history need their own indexes too.
 
-Please see the `datastore/config` folder the configuration files.
-The configuration file for tests is located at `./datastore/src/test/config/index.yaml`.
+Please see the [`datastore/config`](datastore/config/README.md) folder for the sample
+configuration files. The comments in these files tell when each of the indexes is needed.
 
 Please see the [Google Cloud Platform documentation][datastore-index] for the details.
 
@@ -76,22 +77,57 @@ Please see the [Google Cloud Platform documentation][datastore-index] for the de
 ##### Custom indexes
 
 It is possible to store some of the Spine `Entity` fields in separate Datastore kind fields. 
-Such an approach is useful to optimize read-side querying. In this case more Datastore indexes may
- be created.
+Such an approach is useful to optimize read-side querying. In this case, more Datastore
+indexes may be needed.
 
 __Example:__
-Assuming you have a Projection type called `CustomerProjection`. Its state is declared in 
-the Protobuf type `my.company.Customer`. It has Entity Columns `country` and `companySize`. 
-Once you try to make a query in those Columns, the Datastore will fail with 
-an internal Exception. To prevent this, you should create an index for your `CustomerProjection`:
+Assume you have a Projection type called `CustomerProjection`. Its state is declared in
+the Protobuf type `my.company.Customer`, which has the columns `country` and `company_size`.
+A query for the customers of one country sorted by the company size fails with
+the `FAILED_PRECONDITION` error, unless there is an index for it:
 
 ```yaml
-- kind: my.company.Customer
-    ancestor: no
+indexes:
+  - kind: my.company.Customer
     properties:
-    - name: country
-    - name: companySize
+      - name: archived
+      - name: deleted
+      - name: country
+      - name: company_size
 ```
+
+The index starts with `archived` and `deleted`, because only active entities are queried
+by default. A query which only compares columns for equality needs no such index.
+
+### Multi-tenant applications
+
+An application serves only the requests of the tenants present in its tenant index. To keep
+the index in the same Datastore instance, configure the builder of the `Application` using
+the storage factory:
+
+```java
+var builder = Application.newBuilder()
+        .setServerEnvironment(environment)
+        .add(contextBuilder);
+var application = storageFactory.configureTenantIndex(builder)
+                                .build();
+```
+
+Register each new tenant when its onboarding is done, before it sends requests:
+
+```java
+application.tenantIndex().keep(tenantId);
+```
+
+The call stores a `spine.server.tenant.Tenant` record in the Datastore namespace of the tenant,
+so the other nodes of the application see the tenant too. The tenants that already have data
+in Datastore need no registration.
+
+Datastore does not allow `@` in the names of namespaces, so it is replaced with `-at-`. Because of
+this, the tenants `user@example.com` and `user-at-example.com` have the same namespace. Only one of
+them can be registered: `keep()` fails for the other one, and its requests are refused. Please
+register the existing tenants with such IDs. Until then, the requests of both are served, because
+the data does not tell which of the two tenants it belongs to.
 
 ### Testing
 

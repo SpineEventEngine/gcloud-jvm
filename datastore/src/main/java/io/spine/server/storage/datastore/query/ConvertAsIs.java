@@ -16,7 +16,7 @@ package io.spine.server.storage.datastore.query;
 
 import com.google.cloud.datastore.Entity;
 import com.google.protobuf.Message;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 
 import java.util.stream.Stream;
 
@@ -36,7 +36,7 @@ final class ConvertAsIs<R extends Message> extends ToRecords<R> {
      * @param type
      *         the type of converted records
      */
-    ConvertAsIs(TypeUrl type) {
+    ConvertAsIs(TypeName type) {
         super(type);
     }
 

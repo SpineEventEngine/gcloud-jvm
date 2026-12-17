@@ -14,24 +14,31 @@
 
 package io.spine.gradle.javadoc
 
+import DocumentationSettings
 import io.spine.gradle.javadoc.JavadocConfig.tags
 import java.io.File
 import org.gradle.api.JavaVersion
 import org.gradle.api.Project
 import org.gradle.api.tasks.TaskContainer
+import org.gradle.api.tasks.TaskProvider
 import org.gradle.api.tasks.javadoc.Javadoc
 import org.gradle.external.javadoc.StandardJavadocDocletOptions
 import productionModules
 
 /**
- * Finds a [Javadoc] Gradle task by the passed name.
+ * Finds a [Javadoc] Gradle task by the passed name without creating it.
+ *
+ * The task must be registered.
  */
-fun TaskContainer.javadocTask(named: String) = this.getByName(named) as Javadoc
+fun TaskContainer.javadocTask(named: String): TaskProvider<Javadoc> =
+    this.named(named, Javadoc::class.java)
 
 /**
- * Finds a default [Javadoc] Gradle task.
+ * Finds a default [Javadoc] Gradle task without creating it.
+ *
+ * The task must be registered.
  */
-fun TaskContainer.javadocTask() = this.getByName("javadoc") as Javadoc
+fun TaskContainer.javadocTask(): TaskProvider<Javadoc> = javadocTask("javadoc")
 
 /**
  * Javadoc processing settings.
@@ -42,11 +49,16 @@ fun TaskContainer.javadocTask() = this.getByName("javadoc") as Javadoc
 object JavadocConfig {
 
     /**
+     * The version of Java Standard Library API to which the documentation links.
+     */
+    private const val standardLibraryVersion = 11
+
+    /**
      * Link to the documentation for Java 11 Standard Library API.
      *
-     * Oracle JDK SE 11 is used for the reference.
+     * The Java SE 11 API specification published by OpenJDK is used for the reference.
      */
-    private const val standardLibraryAPI = "https://docs.oracle.com/en/java/javase/11/docs/api/"
+    private val standardLibraryAPI = DocumentationSettings.JavaApi.url(standardLibraryVersion)
 
     @Suppress("MemberVisibilityCanBePrivate") // opened to be visible from docs.
     val tags = listOf(
@@ -57,15 +69,23 @@ object JavadocConfig {
 
     val encoding = Encoding("UTF-8")
 
+    /**
+     * Applies the Javadoc settings to the `javadoc` task of the given [project],
+     * or disables the task if the project is not a production module.
+     *
+     * The task must be registered. It is configured when Gradle creates it,
+     * so calling this function does not create the task.
+     */
     fun applyTo(project: Project) {
-        val javadocTask = project.tasks.javadocTask()
-        if (!isProductionModule(project)) {
-            javadocTask.enabled = false
-            return
+        project.tasks.javadocTask().configure {
+            if (!isProductionModule(project)) {
+                enabled = false
+                return@configure
+            }
+            discardJavaModulesInLinks(this)
+            val docletOptions = options as StandardJavadocDocletOptions
+            configureDoclet(docletOptions)
         }
-        discardJavaModulesInLinks(javadocTask)
-        val docletOptions = javadocTask.options as StandardJavadocDocletOptions
-        configureDoclet(docletOptions)
     }
 
     private fun isProductionModule(project: Project) = project.run {
@@ -140,7 +160,7 @@ object JavadocConfig {
      * This documentation is used to be referenced to when navigating to the types from the
      * standard library (`String`, `List`, etc.).
      *
-     * OpenJDK SE 11 is used for the reference.
+     * The Java SE 11 API specification published by OpenJDK is used for the reference.
      */
     private fun linkStandardLibraryAPI(docletOptions: StandardJavadocDocletOptions) {
         docletOptions.addStringOption("link", standardLibraryAPI)

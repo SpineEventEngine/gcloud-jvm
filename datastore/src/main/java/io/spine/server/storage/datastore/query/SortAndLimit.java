@@ -18,7 +18,7 @@ import com.google.cloud.datastore.Entity;
 import com.google.common.collect.ImmutableList;
 import com.google.protobuf.Message;
 import io.spine.query.SortBy;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 import java.util.stream.Stream;
@@ -52,7 +52,7 @@ final class SortAndLimit<R extends Message> extends ToRecords<R> {
      * @param limit
      *         if set, a maximum number of records to pass on, in the ascending order of sorting
      */
-    SortAndLimit(TypeUrl type, ImmutableList<SortBy<?, R>> sorting, @Nullable Integer limit) {
+    SortAndLimit(TypeName type, ImmutableList<SortBy<?, R>> sorting, @Nullable Integer limit) {
         super(type);
         this.sorting = sorting;
         this.limit = limit;

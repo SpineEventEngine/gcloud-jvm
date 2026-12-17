@@ -234,6 +234,17 @@ public final class Namespace {
     }
 
     /**
+     * Tells if several tenant IDs may correspond to this namespace.
+     *
+     * <p>Datastore does not allow the {@code @} symbol in the names of namespaces, so it is
+     * replaced with {@code -at-}. If the value has this replacement, it is not possible to tell
+     * by the value alone which of the two the original ID has.
+     */
+    boolean isAmbiguous() {
+        return value.contains(AT_SYMBOL_REPLACEMENT);
+    }
+
+    /**
      * Converts this object to a {@link TenantId}.
      *
      * <p>If current instance was created with

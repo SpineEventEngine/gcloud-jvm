@@ -1,27 +1,15 @@
 /*
- * Copyright 2023, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
- * http://www.apache.org/licenses/LICENSE-2.0
+ * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore.tenant;
@@ -33,6 +21,7 @@ import io.spine.base.Identifier;
 import io.spine.core.TenantId;
 import io.spine.environment.Tests;
 import io.spine.net.InternetDomain;
+import io.spine.server.Application;
 import io.spine.server.BoundedContext;
 import io.spine.server.BoundedContextBuilder;
 import io.spine.server.ServerEnvironment;
@@ -162,15 +151,19 @@ final class NamespaceIndexTest {
                 .setNamespace("Vcustom-namespace")
                 .build()
                 .getService();
-        var contextBuilder = BoundedContextBuilder
-                .assumingTests(true);
         var storageFactory = DatastoreStorageFactory.newBuilder()
                 .setDatastore(datastore)
                 .build();
-        ServerEnvironment.when(Tests.class)
-                         .use(storageFactory);
-        storageFactory.configureTenantIndex(contextBuilder);
-        var context = contextBuilder.build();
+        var environment = ServerEnvironment.newBuilder()
+                .under(Tests.class, env -> env.use(storageFactory))
+                .build();
+        var builder = Application.newBuilder()
+                .setServerEnvironment(environment)
+                .add(BoundedContext.multiTenant(NamespaceIndexTest.class.getSimpleName()));
+        var application = storageFactory.configureTenantIndex(builder)
+                                        .build();
+        var context = application.contexts()
+                                 .get(0);
         var storage = storageFactory
                 .createRecordStorage(context.spec(), SpecScanner.scan(CollegeProjection.class));
         var id = CollegeId.newBuilder()
@@ -189,10 +182,10 @@ final class NamespaceIndexTest {
         with(tenantId).run(
                 () -> storage.write(id, record)
         );
-        var tenantIds = context.internalAccess()
-                               .tenantIndex()
-                               .all();
+        var tenantIds = application.tenantIndex()
+                                   .all();
         assertThat(tenantIds).containsExactly(tenantId);
+        application.close();
     }
 
     @Test
@@ -277,7 +270,8 @@ final class NamespaceIndexTest {
     }
 
     private static NamespaceIndex nsIndexFor(NamespaceIndex.NamespaceQuery namespaceQuery) {
-        return new NamespaceIndex(namespaceQuery, true, converterFactory);
+        var registry = new InMemoryTenantRegistry();
+        return new NamespaceIndex(namespaceQuery, registry, true, converterFactory);
     }
 
     private static NamespaceIndex nsIndex() {

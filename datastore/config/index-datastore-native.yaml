@@ -1,59 +1,97 @@
-# The indexes for Datastore in native mode.
+# The sample indexes for Datastore in native mode.
+#
+# Replace the kinds starting with `MyContext` and `myapp.example` with those of your application,
+# and repeat the entries for each of your Bounded Contexts and entities.
+#
+# The names of the properties, their order, and the directions must be kept as they are,
+# because they match the queries performed by the framework.
 
 indexes:
 
-  # Common index for all the applications.
-
-  - kind: spine.core.Event
-    ancestor: no
+  # The event store of a Bounded Context.
+  #
+  # Serves reading the events by their types, e.g. when a projection catches up.
+  #
+  # The kind is `<Context name>-Event`. If a System context persists its events, its kind is
+  # `<Context name>_System-Event`, and it needs the same index.
+  - kind: MyContext-Event
     properties:
-    - name: type
-    - name: created
+      - name: type
+      - name: created
 
-  # Index required for `DsInboxStorage.readAll` query.
-
+  # The messages to deliver, which are common for all the Bounded Contexts.
+  #
+  # If `InboxStorageLayout` is set for `InboxMessage`s in `DatastoreStorageFactory`,
+  # the messages are queried by their ancestor. In this case, add `ancestor: yes`
+  # to both of the entries below.
+  #
+  # This entry serves `InboxStorage.readAll(ShardIndex, ...)`.
   - kind: spine.server.delivery.InboxMessage
     properties:
       - name: inbox_shard
-      - name: of_total_inbox_shards
-      - name: when_received
+      - name: received_at
       - name: version
 
-  # Index required for `DsInboxStorage.newestMessageToDeliver` query.
-
+  # Serves `InboxStorage.newestMessageToDeliver(ShardIndex)`.
   - kind: spine.server.delivery.InboxMessage
     properties:
       - name: inbox_shard
-      - name: of_total_inbox_shards
       - name: status
+      - name: received_at
+        direction: desc
 
-  # Indexes for the Aggregates.
+  # The journal of the events emitted by an entity.
   #
-  # Each custom Aggregate type must have such indexes in order to be retrieved properly.
+  # Required for the entities which read their recent events: the Aggregates with
+  # the double-dispatch guard enabled, and the Aggregates and Process Managers calling
+  # `eventHistoryBackward()` or `eventHistoryContains()`.
   #
-  # The Datastore kind represents the Protobuf type name of the Aggregate state. Both the property
-  # names and the index directions should be kept unchanged.
-
-  - kind: myapp.example.MyFirstAggregate # Replace with your Aggregate Protobuf type name.
-    # Copy as is:
-    # ------------------
+  # The kind is `<Protobuf type name of the entity state>-Event`.
+  - kind: myapp.example.MyAggregate-Event
     properties:
-    - name: aggregate_id
-    - name: created
-      direction: desc
-    - name: version
-      direction: desc
-    - name: snapshot
-    # ------------------
+      - name: entity_id
+      - name: version
+        direction: desc
+      - name: created
+        direction: desc
 
-  - kind: myapp.example.MySecondAggregate # Replace with your Aggregate Protobuf type name.
-    # Copy as is:
-    # ------------------
+  # The history of the entity states.
+  #
+  # Required only for the entities whose repositories call `recordStateHistory()`.
+  #
+  # The kind is `<Protobuf type name of the entity state>-EntityRecord`.
+  #
+  # This entry serves reading the recent states, from newer to older.
+  - kind: myapp.example.MyAggregate-EntityRecord
     properties:
-    - name: aggregate_id
-    - name: created
-      direction: desc
-    - name: version
-      direction: desc
-    - name: snapshot
-    # ------------------
+      - name: entity_id
+      - name: version
+        direction: desc
+      - name: created
+        direction: desc
+
+  # Serves reading the state at the given time.
+  - kind: myapp.example.MyAggregate-EntityRecord
+    properties:
+      - name: entity_id
+      - name: created
+        direction: desc
+      - name: version
+        direction: desc
+
+  # The latest states of the entities.
+  #
+  # Required only for the queries which sort the entities by a column, or compare a column with
+  # a value using `>`, `>=`, `<`, or `<=`. Reading all entities, or those with the columns equal
+  # to the given values, needs no index in this file.
+  #
+  # By default, only active entities are queried. Therefore, such an index starts with `archived`
+  # and `deleted`. They are followed by the columns compared for equality, if any, and then by
+  # the column which is sorted by or compared.
+  #
+  # The kind is the Protobuf type name of the entity state.
+  - kind: myapp.example.MyProjection
+    properties:
+      - name: archived
+      - name: deleted
+      - name: my_column # Replace with the name of your column.

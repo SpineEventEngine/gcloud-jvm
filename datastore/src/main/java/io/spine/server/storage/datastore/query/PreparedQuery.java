@@ -22,7 +22,7 @@ import io.spine.query.QueryPredicate;
 import io.spine.query.RecordQuery;
 import io.spine.query.SortBy;
 import io.spine.server.storage.datastore.record.DsEntitySpec;
-import io.spine.type.TypeUrl;
+import io.spine.type.TypeName;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
 public abstract class PreparedQuery<I, R extends Message> {
 
     private final RecordQuery<I, R> query;
-    private final TypeUrl recordType;
+    private final TypeName recordType;
     private final FilterAdapter columnAdapter;
     private final DsEntitySpec<I, R> spec;
 
@@ -62,8 +62,8 @@ public abstract class PreparedQuery<I, R extends Message> {
      */
     PreparedQuery(RecordQuery<I, R> query, FilterAdapter adapter, DsEntitySpec<I, R> spec) {
         this.query = query;
-        this.recordType = TypeUrl.of(query.subject()
-                                          .recordType());
+        this.recordType = TypeName.of(query.subject()
+                                           .recordType());
         columnAdapter = adapter;
         this.spec = spec;
     }
@@ -100,9 +100,9 @@ public abstract class PreparedQuery<I, R extends Message> {
     }
 
     /**
-     * Returns the type URL of the queried records.
+     * Returns the type name of the queried records.
      */
-    final TypeUrl recordType() {
+    final TypeName recordType() {
         return recordType;
     }
 

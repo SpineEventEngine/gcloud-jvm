@@ -1,27 +1,15 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore;
@@ -36,7 +24,7 @@ import io.spine.annotation.Internal;
 import io.spine.base.EntityState;
 import io.spine.core.BoundedContextName;
 import io.spine.logging.WithLogging;
-import io.spine.server.BoundedContextBuilder;
+import io.spine.server.Application;
 import io.spine.server.ContextSpec;
 import io.spine.server.delivery.InboxStorage;
 import io.spine.server.storage.ColumnMapping;
@@ -76,14 +64,14 @@ import static io.spine.server.storage.datastore.config.TxSetting.enabled;
 /**
  * Creates {@link Storage}s based on {@link Datastore}.
  *
- * <p>As a convenience API, provides an ability to configure the {@link BoundedContextBuilder}s
+ * <p>As a convenience API, provides an ability to configure an {@link Application}
  * with the {@link TenantIndex} specific to the instance of {@code Datastore} configured for this
  * factory.
  *
  * <p>As per design intention of {@link StorageFactory}, by default all storages created by
  * this factory delegate the execution to instances of a pre-configured {@link DsRecordStorage}.
  *
- * @see DatastoreStorageFactory#configureTenantIndex(BoundedContextBuilder)
+ * @see DatastoreStorageFactory#configureTenantIndex(Application.Builder)
  */
 public class DatastoreStorageFactory implements StorageFactory, WithLogging {
 
@@ -144,17 +132,35 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
     }
 
     /**
-     * Configures the passed {@link BoundedContextBuilder} with the {@link TenantIndex} built on
-     * top of the {@code Datastore} specific to this factory instance.
+     * Configures the passed builder of an {@link Application} with the {@link TenantIndex}
+     * built on top of the {@code Datastore} specific to this factory instance.
      *
-     * <p>This configuration is only suitable for multi-tenant {@code BoundedContext}s.
+     * <p>All multi-tenant Bounded Contexts of the application share this index.
+     * An application that has only single-tenant contexts does not need it.
+     *
+     * <p>The application serves only the requests of the tenants present in the index.
+     * The index has a tenant if Datastore holds data of this tenant, or if the tenant
+     * was registered with {@link TenantIndex#keep(io.spine.core.TenantId) keep()}:
+     * <pre>
+     * {@code
+     *     var builder = Application.newBuilder()
+     *             .setServerEnvironment(environment)
+     *             .add(contextBuilder);
+     *     var application = storageFactory.configureTenantIndex(builder)
+     *                                     .build();
+     *
+     *     // When the onboarding of a tenant is done:
+     *     application.tenantIndex()
+     *                .keep(tenantId);
+     * }
+     * </pre>
      *
      * @param builder
-     *         the instance of the builder to configure the tenant index for
+     *         the builder of the application to set the tenant index for
      * @return the same instance of the builder, but with the tenant index set
      */
     @CanIgnoreReturnValue
-    public BoundedContextBuilder configureTenantIndex(BoundedContextBuilder builder) {
+    public Application.Builder configureTenantIndex(Application.Builder builder) {
         checkNotNull(builder);
         var index = DatastoreTenants.index(datastore, converterFactory());
         builder.setTenantIndex(index);
@@ -318,7 +324,7 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      */
     final DatastoreWrapper wrapperFor(ContextSpec spec) {
         return contextWrappers.computeIfAbsent(
-                spec, (s) -> newDatastoreWrapper(s.isMultitenant()));
+                spec, (s) -> newDatastoreWrapper(s.isMultiTenant()));
     }
 
     /**
