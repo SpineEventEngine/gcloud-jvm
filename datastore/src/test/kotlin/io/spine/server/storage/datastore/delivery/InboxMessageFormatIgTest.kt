@@ -68,6 +68,18 @@ internal class InboxMessageFormatIgTest {
 
     @Test
     fun `tell apart the messages received within the same microsecond`() {
+        assertQueriesByNanos(factory)
+    }
+
+    @Test
+    fun `tell apart such messages if a custom column mapping is set`() {
+        assertQueriesByNanos(customized)
+    }
+
+    /**
+     * Checks that the values in the queries have the same format as the stored ones.
+     */
+    private fun assertQueriesByNanos(factory: DatastoreStorageFactory) {
         val start = Timestamps.fromSeconds(currentTime().seconds)
         val messages = (0L..2L).map { messageAt(Timestamps.add(start, nanos(it))) }
         val inbox = factory.createInboxStorage(false)
