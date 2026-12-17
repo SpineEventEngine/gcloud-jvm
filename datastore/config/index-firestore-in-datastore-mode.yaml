@@ -25,6 +25,9 @@ indexes:
   # the messages are queried by their ancestor. In this case, add `ancestor: yes`
   # to both of the entries below.
   #
+  # The values of `received_at` are integers: the numbers of nanoseconds since the Unix epoch.
+  # Earlier versions stored them as date-time values. The indexes are the same for both types.
+  #
   # This entry serves `InboxStorage.readAll(ShardIndex, ...)`.
   - kind: spine.server.delivery.InboxMessage
     properties:

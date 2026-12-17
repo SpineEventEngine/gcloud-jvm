@@ -166,6 +166,10 @@ public class DsColumnMapping extends AbstractColumnMapping<Value<?>> {
 
     /**
      * Returns the default mapping from {@link Timestamp} to {@link TimestampValue}.
+     *
+     * <p>This mapping does not apply to
+     * {@link io.spine.server.delivery.InboxMessage InboxMessage}s, which store
+     * {@code Timestamp}s as {@link LongValue}s.
      */
     @SuppressWarnings({
             "ProtoTimestampGetSecondsGetNano" /* In order to create exact value. */,

@@ -58,6 +58,13 @@ The event store of each Bounded Context lands in its own Datastore kind, such as
 `spine.core.Event` kind shared by all contexts should migrate the stored events;
 see [Migrating the event log](docs/event-log-migration.md).
 
+### Upgrading the inbox storage
+
+Starting with version `2.0.0-SNAPSHOT.260`, the time of receiving an `InboxMessage` is stored as
+an integer. Let the application deliver its pending messages before upgrading, and do not run
+the old and the new versions side by side; see
+[Upgrading the inbox storage](docs/inbox-storage-upgrade.md).
+
 ### Configuring Datastore
 
 #### Datastore indexes
