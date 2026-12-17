@@ -29,6 +29,7 @@ import io.spine.server.delivery.InboxMessage
 import io.spine.server.delivery.given.TestInboxMessages.toDeliver
 import io.spine.server.storage.datastore.DatastoreStorageFactory
 import io.spine.server.storage.datastore.Kind
+import io.spine.server.storage.datastore.delivery.given.TimestampAsString
 import io.spine.test.storage.StgProject
 import io.spine.testing.server.storage.datastore.EmulatorTest
 import io.spine.testing.server.storage.datastore.TestDatastoreStorageFactory
@@ -75,8 +76,8 @@ internal class InboxMessageFormatIgTest {
 
         val shard = messages.first().id.index
 
-        inbox.readAll(shard, null, PAGE_SIZE) shouldContainExactly messages
-        inbox.readAll(shard, messages[0].whenReceived, PAGE_SIZE) shouldContainExactly
+        inbox.readAll(shard, null, pageSize) shouldContainExactly messages
+        inbox.readAll(shard, messages[0].whenReceived, pageSize) shouldContainExactly
                 messages.drop(1)
         inbox.newestMessageToDeliver(shard).get() shouldBe messages.last()
     }
@@ -106,6 +107,6 @@ internal class InboxMessageFormatIgTest {
     private fun nanos(value: Long) = Durations.fromNanos(value)
 
     private companion object {
-        const val PAGE_SIZE = 10
+        const val pageSize = 10
     }
 }

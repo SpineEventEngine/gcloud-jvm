@@ -12,7 +12,7 @@
  * and limitations under the License.
  */
 
-package io.spine.server.storage.datastore.delivery
+package io.spine.server.storage.datastore.delivery.given
 
 import com.google.cloud.datastore.StringValue
 import com.google.cloud.datastore.Value
@@ -23,7 +23,12 @@ import io.spine.server.storage.ColumnTypeMapping
 import io.spine.server.storage.datastore.config.DsColumnMapping
 
 /**
- * The mapping with a custom rule for [Timestamp], as an application may have.
+ * A column mapping which stores [Timestamp]s as strings, overriding the default rule
+ * of [DsColumnMapping].
+ *
+ * Stands for the mapping customized by an application. The type of the stored value tells
+ * whether this rule was applied: neither the default rule nor the one for `InboxMessage`s
+ * produces strings.
  */
 internal class TimestampAsString : DsColumnMapping() {
 

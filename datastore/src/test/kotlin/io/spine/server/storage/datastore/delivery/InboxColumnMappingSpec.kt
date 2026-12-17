@@ -24,6 +24,7 @@ import io.kotest.matchers.shouldBe
 import io.kotest.matchers.types.shouldBeSameInstanceAs
 import io.spine.server.storage.ColumnTypeMapping
 import io.spine.server.storage.datastore.config.DsColumnMapping
+import io.spine.server.storage.datastore.delivery.given.TimestampAsString
 import io.spine.server.storage.datastore.given.TestColumnMapping
 import io.spine.server.storage.datastore.given.TestColumnMapping.STRING_MAPPING_RESULT
 import org.junit.jupiter.api.DisplayName
