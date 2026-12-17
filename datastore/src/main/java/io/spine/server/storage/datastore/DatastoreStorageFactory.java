@@ -26,6 +26,7 @@ import io.spine.core.BoundedContextName;
 import io.spine.logging.WithLogging;
 import io.spine.server.Application;
 import io.spine.server.ContextSpec;
+import io.spine.server.delivery.InboxMessage;
 import io.spine.server.delivery.InboxStorage;
 import io.spine.server.storage.ColumnMapping;
 import io.spine.server.storage.RecordSpec;
@@ -41,6 +42,7 @@ import io.spine.server.storage.datastore.config.RecordLayout;
 import io.spine.server.storage.datastore.config.RecordLayouts;
 import io.spine.server.storage.datastore.config.StorageConfiguration;
 import io.spine.server.storage.datastore.config.TxSettings;
+import io.spine.server.storage.datastore.delivery.InboxColumnMapping;
 import io.spine.server.storage.datastore.record.DsEntitySpec;
 import io.spine.server.storage.datastore.record.DsRecordStorage;
 import io.spine.server.storage.datastore.tenant.DatastoreTenants;
@@ -214,10 +216,25 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
                 .withDatastore(wrapper)
                 .withTxSetting(behavior)
                 .withContext(context)
-                .withMapping(columnMapping)
+                .withMapping(mappingFor(spec))
                 .withRecordSpec(dsSpec)
                 .build();
         return configuration;
+    }
+
+    /**
+     * Returns the column mapping for the storage of the records described by the given
+     * specification.
+     *
+     * <p>It is the mapping {@linkplain #columnMapping() set for this factory}, except for
+     * {@link InboxMessage}s, which have {@linkplain InboxColumnMapping their own rule}
+     * for {@code Timestamp}s.
+     */
+    private ColumnMapping<Value<?>> mappingFor(RecordSpec<?, ?> spec) {
+        if (spec.sourceType().equals(InboxMessage.class)) {
+            return new InboxColumnMapping(columnMapping);
+        }
+        return columnMapping;
     }
 
     /**
@@ -421,6 +438,10 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          * Sets the {@link ColumnMapping} to use.
          *
          * <p>Default value is {@link DsColumnMapping}.
+         *
+         * <p>The rule for {@link com.google.protobuf.Timestamp Timestamp} does not apply to
+         * {@link InboxMessage}s. The time of receiving them is always stored as an {@code int64}
+         * number of nanoseconds since the Unix epoch.
          *
          * @param columnMapping
          *         the storage rules for entity columns
