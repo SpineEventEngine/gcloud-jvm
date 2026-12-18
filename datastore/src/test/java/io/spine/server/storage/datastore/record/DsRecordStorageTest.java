@@ -14,6 +14,7 @@
 
 package io.spine.server.storage.datastore.record;
 
+import com.google.protobuf.Timestamp;
 import io.spine.server.storage.DelegatingRecordStorageTest;
 import io.spine.server.storage.StorageFactory;
 import io.spine.server.storage.datastore.BigDataTester;
@@ -94,13 +95,16 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
     void testPersistColumns() {
         var id = newId();
         var project = newStorageRecord(id);
-        var expectedDueDate = currentTime();
+        var dueDate = Timestamp.newBuilder()
+                .setSeconds(currentTime().getSeconds())
+                .setNanos(704_001_075)
+                .build();
         var expectedStatus = StgProject.Status.STARTED;
         var expectedName = newUuid();
         project = project
                 .toBuilder()
                 .setName(expectedName)
-                .setDueDate(expectedDueDate)
+                .setDueDate(dueDate)
                 .setStatus(expectedStatus)
                 .build();
         storage().write(id, project);
@@ -125,10 +129,12 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
         assertEquals(expectedName,
                      datastoreEntity.getString(name.name()
                                                    .value()));
+        // The record keeps the exact time, while Datastore stores the column
+        // precise only to the microsecond, rounding the rest down.
         var actualDueDate =
                 datastoreEntity.getTimestamp(due_date.name()
                                                      .value());
-        assertEquals(expectedDueDate.getSeconds(), actualDueDate.getSeconds());
-        assertEquals(expectedDueDate.getNanos(), actualDueDate.getNanos());
+        assertEquals(dueDate.getSeconds(), actualDueDate.getSeconds());
+        assertEquals(704_001_000, actualDueDate.getNanos());
     }
 }
