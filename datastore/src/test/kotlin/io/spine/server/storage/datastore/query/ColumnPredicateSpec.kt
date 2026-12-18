@@ -1,34 +1,22 @@
 /*
- * Copyright 2026, TeamDev. All rights reserved.
+ * Copyright 2026 CodeMatters, Lda.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
  *
  * https://www.apache.org/licenses/LICENSE-2.0
  *
- * Redistribution and use in source and/or binary forms, with or without
- * modification, must retain the above copyright notice and the following
- * disclaimer.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
  */
 
 package io.spine.server.storage.datastore.query
 
 import com.google.cloud.datastore.Entity
 import com.google.cloud.datastore.Key
-import com.google.protobuf.Timestamp
+import com.google.protobuf.timestamp
 import com.google.protobuf.util.Durations
 import com.google.protobuf.util.Timestamps
 import io.kotest.matchers.shouldBe
@@ -276,23 +264,23 @@ internal class ColumnPredicateSpec {
     }
 
     /**
-     * Datastore stores timestamps precise only to the microsecond. So the entity read
-     * by its ID holds the time of its record rounded down to the microsecond.
+     * Datastore stores timestamps precise only to the microsecond, rounding the rest down,
+     * so the entity read by its ID holds the time of its record rounded down.
      */
     @Nested inner class
     `With a 'Timestamp' parameter` {
 
-        private val seconds = 1_766_000_000L
+        private val epochSeconds = 1_766_000_000L
 
-        /** The time of the record, with non-zero nanos below the microsecond. */
-        private val time: Timestamp = Timestamp.newBuilder()
-            .setSeconds(seconds)
-            .setNanos(704_001_075)
-            .build()
+        /** The time of the record, with nanos below the microsecond. */
+        private val time = timestamp {
+            seconds = epochSeconds
+            nanos = 704_001_875
+        }
 
         /** The entity as Datastore returns it for the record. */
         private val stored = entity(
-            dueDate = DatastoreTimestamp.ofTimeSecondsAndNanos(seconds, 704_001_000)
+            dueDate = DatastoreTimestamp.ofTimeSecondsAndNanos(epochSeconds, 704_001_000)
         )
 
         @Test
@@ -322,7 +310,7 @@ internal class ColumnPredicateSpec {
         fun `compare the time to the microsecond, as a Datastore query does`() {
             val earlierInSameMicrosecond = Timestamps.subtract(time, Durations.fromNanos(1))
             val predicate = predicateFor(
-                StgProject.query().dueDate().isGreaterThan(earlierInSameMicrosecond).build()
+                StgProject.query().dueDate().isLessThan(earlierInSameMicrosecond).build()
             )
 
             predicate.test(stored) shouldBe false

@@ -97,7 +97,7 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
         var project = newStorageRecord(id);
         var dueDate = Timestamp.newBuilder()
                 .setSeconds(currentTime().getSeconds())
-                .setNanos(704_001_075)
+                .setNanos(704_001_875)
                 .build();
         var expectedStatus = StgProject.Status.STARTED;
         var expectedName = newUuid();
@@ -129,12 +129,12 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
         assertEquals(expectedName,
                      datastoreEntity.getString(name.name()
                                                    .value()));
-        // The record keeps the exact time, while Datastore stores the column
-        // precise only to the microsecond, rounding the rest down.
         var actualDueDate =
                 datastoreEntity.getTimestamp(due_date.name()
                                                      .value());
         assertEquals(dueDate.getSeconds(), actualDueDate.getSeconds());
+        // The record keeps the exact time, while Datastore stores the column
+        // precise only to the microsecond, rounding the rest down.
         assertEquals(704_001_000, actualDueDate.getNanos());
     }
 }

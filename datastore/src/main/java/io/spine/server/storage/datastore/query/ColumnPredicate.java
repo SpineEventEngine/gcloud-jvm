@@ -31,8 +31,7 @@ import static io.spine.util.Exceptions.newIllegalArgumentException;
  * Tests if a Datastore Entity matches the parameters defined
  * by the {@linkplain Subject query subject}.
  *
- * <p>The values are compared as a Datastore query compares them. Namely, timestamps are
- * compared to the microsecond, as Datastore stores them.
+ * <p>Timestamps are compared to the microsecond, as a Datastore query compares them.
  *
  * @param <I>
  *         the type of the identifiers of the queried records
@@ -168,10 +167,9 @@ final class ColumnPredicate<I, R extends Message> implements Predicate<Entity> {
      * Returns the given value as Datastore stores it.
      *
      * <p>Datastore stores date-time values precise only to the microsecond, rounding
-     * the rest down. A Datastore query compares them to the microsecond too, rounding
-     * the values of its filters in the same way. This method rounds a {@code Timestamp}
-     * down to the microsecond, so that the entities read by their IDs are matched
-     * the same way as the entities found by a Datastore query.
+     * the rest down. A Datastore query compares them to the microsecond too. This method
+     * rounds a {@code Timestamp} down to the microsecond, so that the entities read by
+     * their IDs are matched the same way as the entities found by a Datastore query.
      *
      * <p>Other values are returned as is.
      */
