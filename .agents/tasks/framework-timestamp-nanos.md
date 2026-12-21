@@ -49,3 +49,6 @@ Datastore date-time type as the default for the application's own columns.
       Delete `docs/inbox-storage-upgrade.md` and `.agents/tasks/inbox-received-at-int64.md`.
 - [ ] `./gradlew build dokkaGenerate`; pre-PR; update the PR description; mark ready after
       green CI.
+- [x] Use core-jvm's `io.spine.server.storage.FrameworkRecords` (core-jvm#1830,
+      `2.0.0-SNAPSHOT.1082`) instead of the local list; keep only the mapping here, as
+      `config/FrameworkColumnMapping`. CI passes only after core-jvm#1830 is published.

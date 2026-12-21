@@ -28,6 +28,7 @@ import io.spine.server.Application;
 import io.spine.server.ContextSpec;
 import io.spine.server.delivery.InboxStorage;
 import io.spine.server.storage.ColumnMapping;
+import io.spine.server.storage.FrameworkRecords;
 import io.spine.server.storage.RecordSpec;
 import io.spine.server.storage.RecordStorage;
 import io.spine.server.storage.Storage;
@@ -37,7 +38,7 @@ import io.spine.server.storage.datastore.config.CreateEntityStorage;
 import io.spine.server.storage.datastore.config.CreateRecordStorage;
 import io.spine.server.storage.datastore.config.CustomStorages;
 import io.spine.server.storage.datastore.config.DsColumnMapping;
-import io.spine.server.storage.datastore.config.FrameworkRecords;
+import io.spine.server.storage.datastore.config.FrameworkColumnMapping;
 import io.spine.server.storage.datastore.config.RecordLayout;
 import io.spine.server.storage.datastore.config.RecordLayouts;
 import io.spine.server.storage.datastore.config.StorageConfiguration;
@@ -101,7 +102,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
     /**
      * The mapping of the values from the Java type system to the types native to Datastore.
      *
-     * <p>Applies to the records of the application, but not to {@link FrameworkRecords}.
+     * <p>Applies to the records of the application, but not to the records that
+     * {@link FrameworkRecords} tells apart as those of the framework.
      */
     private final ColumnMapping<Value<?>> columnMapping;
 
@@ -229,11 +231,11 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      *
      * <p>It is the mapping {@linkplain #columnMapping() set for this factory}, except for
      * the {@linkplain FrameworkRecords records of the framework}, which always use
-     * {@linkplain FrameworkRecords#columnMapping() their own mapping}.
+     * {@link FrameworkColumnMapping}.
      */
     private ColumnMapping<Value<?>> mappingFor(RecordSpec<?, ?> spec) {
         if (FrameworkRecords.includes(spec)) {
-            return FrameworkRecords.columnMapping();
+            return new FrameworkColumnMapping();
         }
         return columnMapping;
     }
@@ -446,13 +448,12 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          * <p>Default value is {@link DsColumnMapping}.
          *
          * <p>The mapping applies only to the records of the application. The records that
-         * the framework stores for its own needs have their own mapping, which an application
-         * cannot change: the events, the inbox messages, the catch-up processes, the state
-         * history of entities, and the sessions of the delivery shards. That mapping stores
-         * {@code Timestamp}s as the numbers of nanoseconds since the Unix epoch, in
+         * the framework stores for its own needs, such as the events and the inbox messages,
+         * have their own mapping, which an application cannot change. {@link FrameworkRecords}
+         * tells which records these are. That mapping stores {@code Timestamp}s as the numbers
+         * of nanoseconds since the Unix epoch, in
          * {@link com.google.cloud.datastore.LongValue LongValue}s, as the framework needs their
-         * full precision. For the columns of other types,
-         * it follows {@code DsColumnMapping}.
+         * full precision. For the columns of other types, it follows {@code DsColumnMapping}.
          *
          * @param columnMapping
          *         the storage rules for entity columns

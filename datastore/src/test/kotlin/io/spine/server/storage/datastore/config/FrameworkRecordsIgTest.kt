@@ -79,7 +79,7 @@ import com.google.protobuf.Any as ProtoAny
  *
  * With the default mapping, the application's `Timestamp`s are Datastore date-time values.
  */
-@DisplayName("`FrameworkRecords` should")
+@DisplayName("Framework records should")
 @EmulatorTest
 internal class FrameworkRecordsIgTest {
 
