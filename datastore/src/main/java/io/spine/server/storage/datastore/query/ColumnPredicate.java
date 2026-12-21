@@ -171,14 +171,18 @@ final class ColumnPredicate<I, R extends Message> implements Predicate<Entity> {
      * rounds a {@code Timestamp} down to the microsecond, so that the entities read by
      * their IDs are matched the same way as the entities found by a Datastore query.
      *
-     * <p>Other values are returned as is.
+     * <p>A {@code Timestamp} that has no digits below the microsecond, such as one read
+     * from Datastore, is returned as is. So are the values of other types.
      */
     private static @Nullable Object asStored(@Nullable Object value) {
         if (!(value instanceof Timestamp timestamp)) {
             return value;
         }
         var nanos = timestamp.getNanos();
-        var wholeMicros = nanos - nanos % NANOS_PER_MICROSECOND;
-        return Timestamp.ofTimeSecondsAndNanos(timestamp.getSeconds(), wholeMicros);
+        var belowMicros = nanos % NANOS_PER_MICROSECOND;
+        if (belowMicros == 0) {
+            return timestamp;
+        }
+        return Timestamp.ofTimeSecondsAndNanos(timestamp.getSeconds(), nanos - belowMicros);
     }
 }
