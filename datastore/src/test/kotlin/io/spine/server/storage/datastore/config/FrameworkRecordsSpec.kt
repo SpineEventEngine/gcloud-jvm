@@ -89,7 +89,7 @@ internal class FrameworkRecordsSpec :
         private val mapping = FrameworkRecords.columnMapping()
 
         @Test
-        fun `stores 'Timestamp's as 'int64' nanoseconds`() {
+        fun `stores 'Timestamp's as 'LongValue' nanoseconds`() {
             // The last three digits are below the microsecond.
             val nanos = 1_766_300_000_704_001_075L
             val time = Timestamps.fromNanos(nanos)
@@ -97,7 +97,7 @@ internal class FrameworkRecordsSpec :
         }
 
         @Test
-        fun `fails on a 'Timestamp' out of the 'int64' nanoseconds range`() {
+        fun `fails on a 'Timestamp' out of the range of 'LongValue' nanoseconds`() {
             val rule = mapping.of(Timestamp::class.java)
             shouldThrow<ArithmeticException> {
                 rule.applyTo(Timestamps.MAX_VALUE)

@@ -70,7 +70,7 @@ import com.google.protobuf.Any as ProtoAny
 
 /**
  * Tests that the records that the framework stores for its own needs keep their
- * `Timestamp`s as `int64` nanoseconds, whatever column mapping the application sets,
+ * `Timestamp`s as nanoseconds in `LongValue`s, whatever column mapping the application sets,
  * while the records of the application follow its mapping.
  *
  * Most tests use [TimestampAsString] for the mapping of the application. Neither
@@ -91,7 +91,7 @@ internal class FrameworkRecordsIgTest {
     }
 
     @Nested
-    @DisplayName("store `Timestamp`s as `int64` despite the custom column mapping in")
+    @DisplayName("store `Timestamp`s as `LongValue` nanoseconds despite the custom mapping in")
     inner class StoreTimestampsAsLong {
 
         private val projectGroup = StorageGroup.of(StgProjectAggregate::class.java)
@@ -202,7 +202,7 @@ internal class FrameworkRecordsIgTest {
         }
 
         @Test
-        fun `store the 'Timestamp's of the framework records as 'int64'`() {
+        fun `store the 'Timestamp's of the framework records as 'LongValue' nanoseconds`() {
             val event = newEvent()
             defaultFactory.createEventStore(eventStoreContext).append(event)
 

@@ -263,7 +263,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      *
      * <p>It applies to the records of the application, but not to the records that
      * the framework stores for its own needs. Those always store {@code Timestamp}s as
-     * {@code int64} numbers of nanoseconds since the Unix epoch.
+     * the numbers of nanoseconds since the Unix epoch, in
+     * {@link com.google.cloud.datastore.LongValue LongValue}s.
      */
     public final ColumnMapping<Value<?>> columnMapping() {
         return columnMapping;
@@ -448,8 +449,9 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          * the framework stores for its own needs have their own mapping, which an application
          * cannot change: the events, the inbox messages, the catch-up processes, the state
          * history of entities, and the sessions of the delivery shards. That mapping stores
-         * {@code Timestamp}s as {@code int64} numbers of nanoseconds since the Unix epoch,
-         * as the framework needs their full precision. For the columns of other types,
+         * {@code Timestamp}s as the numbers of nanoseconds since the Unix epoch, in
+         * {@link com.google.cloud.datastore.LongValue LongValue}s, as the framework needs their
+         * full precision. For the columns of other types,
          * it follows {@code DsColumnMapping}.
          *
          * @param columnMapping

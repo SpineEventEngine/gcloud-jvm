@@ -8,8 +8,8 @@ started: 2026-12-21
 
 ## Goal
 
-Store the `Timestamp` columns of the framework's own records in Datastore as `int64`
-nanoseconds since the epoch, whatever column mapping the application sets. Keep the native
+Store the `Timestamp` columns of the framework's own records in Datastore as nanoseconds
+since the epoch, in `LongValue`s, whatever column mapping the application sets. Keep the native
 Datastore date-time type as the default for the application's own columns.
 
 ## Context
@@ -17,9 +17,9 @@ Datastore date-time type as the default for the application's own columns.
 - Since Base `5973d35`, `Time.currentTime()` fills the last three digits of nanoseconds.
   Datastore date-time values keep only microseconds. The framework reads the event store
   page by page by time, so it needs the full precision. `jdbc-storage` already stores
-  `Timestamp`s as `int64` nanoseconds.
+  `Timestamp`s as numbers of nanoseconds.
 - Decided by the owner (2026-12-21, corrected after the PR opened):
-  - The framework columns are locked to `int64` nanoseconds. An application cannot override
+  - The framework columns are locked to nanoseconds in `LongValue`s. An application cannot override
     them. Its own mapping applies only to its own records. The docs say so.
   - The application's `Timestamp` columns map to Datastore date-time values by default:
     domain values don't need nanoseconds, and apps must not be forced into an artificial

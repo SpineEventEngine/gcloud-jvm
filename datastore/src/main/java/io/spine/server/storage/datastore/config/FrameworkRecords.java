@@ -37,8 +37,8 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * The records that the framework stores for its own needs.
  *
  * <p>The columns of these records always use {@linkplain #columnMapping() the mapping of
- * the framework}, which stores {@code Timestamp}s as {@code int64} nanoseconds. The mapping
- * that an application sets via
+ * the framework}, which stores {@code Timestamp}s as nanoseconds in {@link LongValue}s.
+ * The mapping that an application sets via
  * {@link io.spine.server.storage.datastore.DatastoreStorageFactory.Builder#setColumnMapping
  * DatastoreStorageFactory.Builder.setColumnMapping()} applies only to the records of
  * the application. The framework relies on the format of these columns. For example, it reads
@@ -84,7 +84,7 @@ public final class FrameworkRecords {
      * Returns the column mapping for the framework records.
      *
      * <p>It follows {@link DsColumnMapping}, except that it stores {@link Timestamp}s as
-     * {@code int64} values: the numbers of nanoseconds since the Unix epoch.
+     * {@link LongValue}s: the numbers of nanoseconds since the Unix epoch.
      */
     public static ColumnMapping<Value<?>> columnMapping() {
         return new FrameworkColumnMapping();
@@ -93,10 +93,11 @@ public final class FrameworkRecords {
     /**
      * The mapping of the columns of the framework records.
      *
-     * <p>Datastore date-time values keep only microseconds, rounding the nanoseconds down. The framework needs the full
-     * precision of a {@code Timestamp}: it reads its records page by page by time and compares
-     * the stored times exactly. An {@code int64} value holds the time from 1677-09-21
-     * to 2262-04-11, which is enough for the times of the framework operations.
+     * <p>Datastore date-time values keep only microseconds, rounding the nanoseconds down.
+     * The framework needs the full precision of a {@code Timestamp}: it reads its records
+     * page by page by time and compares the stored times exactly. A {@code LongValue} of
+     * nanoseconds holds the time from 1677-09-21 to 2262-04-11, which is enough for the times
+     * of the framework operations.
      */
     private static final class FrameworkColumnMapping extends DsColumnMapping {
 

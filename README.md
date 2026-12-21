@@ -65,10 +65,10 @@ These keep the time to the microsecond, which is enough for the values of a doma
 
 The records that the framework stores for its own needs are different: the events, the inbox
 messages, the catch-up processes, the state history of entities, and the sessions of
-the delivery shards. Their `Timestamp` columns are stored as integers: the number of
-nanoseconds since the Unix epoch. The framework needs the full precision of a `Timestamp`.
-For example, it reads the events page by page by the time of their creation. A 64-bit integer
-holds the time from 1677-09-21 to 2262-04-11.
+the delivery shards. Their `Timestamp` columns are stored as the number of nanoseconds since
+the Unix epoch, in Datastore `LongValue`s. The framework needs the full precision of
+a `Timestamp`. For example, it reads the events page by page by the time of their creation.
+A `LongValue` of nanoseconds holds the time from 1677-09-21 to 2262-04-11.
 
 #### The column mapping of the framework records cannot be customized
 
