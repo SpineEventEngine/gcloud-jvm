@@ -33,10 +33,9 @@ import com.google.cloud.datastore.DoubleValue;
 import com.google.cloud.datastore.LongValue;
 import com.google.cloud.datastore.NullValue;
 import com.google.cloud.datastore.StringValue;
+import com.google.cloud.datastore.TimestampValue;
 import com.google.cloud.datastore.Value;
 import com.google.protobuf.ByteString;
-import com.google.protobuf.Timestamp;
-import com.google.protobuf.util.Timestamps;
 import io.spine.base.Time;
 import io.spine.core.Version;
 import io.spine.string.Stringifiers;
@@ -48,10 +47,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import static com.google.cloud.Timestamp.ofTimeSecondsAndNanos;
 import static com.google.common.truth.Truth.assertThat;
 import static io.spine.base.Time.currentTime;
 import static java.nio.charset.StandardCharsets.UTF_8;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 
 @DisplayName("`DsColumnMapping` should")
 final class DsColumnMappingTest {
@@ -136,17 +135,12 @@ final class DsColumnMappingTest {
         }
 
         @Test
-        @DisplayName("`Timestamp` as `LongValue` of nanoseconds")
-        void timestampAsNanos() {
+        @DisplayName("`Timestamp` as `TimestampValue`")
+        void timestampAsTimestampValue() {
             var timestamp = currentTime();
-            assertConverts(timestamp, LongValue.of(Timestamps.toNanos(timestamp)));
-        }
-
-        @Test
-        @DisplayName("fail on a `Timestamp` out of the `int64` nanoseconds range")
-        void failOnTimestampOutOfRange() {
-            var rule = mapping.of(Timestamp.class);
-            assertThrows(ArithmeticException.class, () -> rule.applyTo(Timestamps.MAX_VALUE));
+            assertConverts(timestamp, TimestampValue.of(
+                    ofTimeSecondsAndNanos(timestamp.getSeconds(), timestamp.getNanos())
+            ));
         }
 
         @Test

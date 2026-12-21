@@ -26,8 +26,8 @@
 
 package io.spine.server.storage.datastore.query;
 
-import com.google.cloud.datastore.LongValue;
-import com.google.protobuf.util.Timestamps;
+import com.google.cloud.datastore.TimestampValue;
+import com.google.protobuf.Timestamp;
 import io.spine.base.Time;
 import io.spine.client.ArchivedColumn;
 import io.spine.client.DeletedColumn;
@@ -36,6 +36,7 @@ import io.spine.test.storage.StgProject;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import static com.google.cloud.Timestamp.ofTimeSecondsAndNanos;
 import static com.google.cloud.datastore.StructuredQuery.CompositeFilter.and;
 import static com.google.cloud.datastore.StructuredQuery.PropertyFilter.eq;
 import static com.google.cloud.datastore.StructuredQuery.PropertyFilter.gt;
@@ -107,11 +108,17 @@ final class DsFiltersTest {
         var assertFilters = assertThat(filters);
         var idStringColumnName = idString().name()
                                            .value();
-        var expectedDueDate = LongValue.of(Timestamps.toNanos(dueDateValue));
+        var expectedDueDate = toTimestampValue(dueDateValue);
         var dueDateColumnName = dueDate().name()
                                          .value();
         assertFilters.contains(gt(idStringColumnName, idStringValue));
         assertFilters.contains(lt(dueDateColumnName, expectedDueDate));
+    }
+
+    private static TimestampValue toTimestampValue(Timestamp dueDateValue) {
+        return TimestampValue.of(
+                ofTimeSecondsAndNanos(dueDateValue.getSeconds(), dueDateValue.getNanos())
+        );
     }
 
     @Test

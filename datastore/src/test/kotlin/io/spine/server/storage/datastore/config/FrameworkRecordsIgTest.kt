@@ -70,8 +70,10 @@ import com.google.protobuf.Any as ProtoAny
 
 /**
  * Tests that the records that the framework stores for its own needs keep their
- * `Timestamp`s as `int64` nanoseconds, while the application sets a column mapping
- * that stores `Timestamp`s as strings.
+ * `Timestamp`s as `int64` nanoseconds, whatever column mapping the application sets.
+ *
+ * Most tests use a column mapping that stores `Timestamp`s as strings, standing for
+ * the mapping customized by an application.
  */
 @DisplayName("`FrameworkRecords` should")
 @EmulatorTest
@@ -170,6 +172,41 @@ internal class FrameworkRecordsIgTest {
 
         stored.type shouldBe ValueType.STRING
         stored.get() shouldBe Timestamps.toString(project.dueDate)
+    }
+
+    @Nested
+    @DisplayName("with the default column mapping")
+    inner class DefaultMapping {
+
+        private val defaultFactory = TestDatastoreStorageFactory.local()
+
+        @AfterEach
+        fun clearData() {
+            defaultFactory.tearDown()
+        }
+
+        @Test
+        fun `store the 'Timestamp's of the framework records as 'int64'`() {
+            val event = newEvent()
+            defaultFactory.createEventStore(eventStoreContext).append(event)
+
+            val kind = Kind.of(Event::class.java, StorageGroup.of(eventStoreContext.name()))
+            storedValue(kind, CREATED) shouldBeNanosOf event.context.timestamp
+        }
+
+        @Test
+        fun `store the 'Timestamp's of the application as Datastore date-time values`() {
+            val id = GivenStorageProject.newId()
+            val project = GivenStorageProject.newState(id)
+            StgProjectStorage(context(), defaultFactory).write(id, project)
+
+            val stored = storedValue(
+                Kind.of(StgProject::class.java),
+                StgProjectColumns.due_date.name().value()
+            )
+
+            stored.type shouldBe ValueType.TIMESTAMP
+        }
     }
 
     @Test

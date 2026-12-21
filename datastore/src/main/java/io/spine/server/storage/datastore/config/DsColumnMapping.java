@@ -33,12 +33,12 @@ import com.google.cloud.datastore.DoubleValue;
 import com.google.cloud.datastore.LongValue;
 import com.google.cloud.datastore.NullValue;
 import com.google.cloud.datastore.StringValue;
+import com.google.cloud.datastore.TimestampValue;
 import com.google.cloud.datastore.Value;
 import com.google.common.collect.ImmutableMap;
 import com.google.protobuf.ByteString;
 import com.google.protobuf.Message;
 import com.google.protobuf.Timestamp;
-import com.google.protobuf.util.Timestamps;
 import io.spine.annotation.SPI;
 import io.spine.core.Version;
 import io.spine.server.storage.AbstractColumnMapping;
@@ -47,6 +47,8 @@ import io.spine.string.Stringifiers;
 
 import java.util.HashMap;
 import java.util.Map;
+
+import static com.google.cloud.Timestamp.ofTimeSecondsAndNanos;
 
 /**
  * The default Datastore column mapping.
@@ -163,25 +165,23 @@ public class DsColumnMapping extends AbstractColumnMapping<Value<?>> {
     }
 
     /**
-     * Returns the default mapping from {@link Timestamp} to {@link LongValue}.
+     * Returns the default mapping from {@link Timestamp} to {@link TimestampValue}.
      *
-     * <p>The stored value is the number of nanoseconds since the Unix epoch. It keeps the full
-     * precision of a {@code Timestamp}, unlike Datastore date-time values, which keep
-     * only microseconds.
+     * <p>Datastore keeps a {@code TimestampValue} to the microsecond, rounding
+     * the nanoseconds down.
      *
-     * <p>An {@code int64} value holds the time from 1677-09-21 to 2262-04-11. Storing a time
-     * out of this range fails with an {@code ArithmeticException}. An application that stores
-     * such times in its own columns may map {@code Timestamp}s differently;
-     * see {@link #customMapping()}.
-     *
-     * <p>The records that the framework stores for its own needs, such as events and inbox
-     * messages, always use this mapping.
+     * <p>This mapping does not apply to the records that the framework stores for its own
+     * needs, such as the events. They store {@code Timestamp}s as {@link LongValue}s,
+     * which are the numbers of nanoseconds since the Unix epoch.
      */
     @SuppressWarnings({
+            "ProtoTimestampGetSecondsGetNano" /* In order to create exact value. */,
             "UnnecessaryLambda" /* For brevity.*/,
             "WeakerAccess" /* To allow access for SPI users. */})
-    protected static ColumnTypeMapping<Timestamp, LongValue> ofTimestamp() {
-        return timestamp -> LongValue.of(Timestamps.toNanos(timestamp));
+    protected static ColumnTypeMapping<Timestamp, TimestampValue> ofTimestamp() {
+        return timestamp -> TimestampValue.of(
+                ofTimeSecondsAndNanos(timestamp.getSeconds(), timestamp.getNanos())
+        );
     }
 
     /**

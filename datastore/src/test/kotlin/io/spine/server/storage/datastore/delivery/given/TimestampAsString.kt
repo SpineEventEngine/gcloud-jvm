@@ -27,7 +27,8 @@ import io.spine.server.storage.datastore.config.DsColumnMapping
  * of [DsColumnMapping].
  *
  * Stands for the mapping customized by an application. The type of the stored value tells
- * whether this rule was applied: the default rule of [DsColumnMapping] produces integers.
+ * whether this rule was applied: neither the default rule nor the mapping of the framework
+ * records produces strings.
  */
 internal class TimestampAsString : DsColumnMapping() {
 

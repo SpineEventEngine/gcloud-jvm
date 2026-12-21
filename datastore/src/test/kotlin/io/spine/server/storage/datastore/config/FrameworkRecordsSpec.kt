@@ -14,6 +14,10 @@
 
 package io.spine.server.storage.datastore.config
 
+import com.google.cloud.datastore.LongValue
+import com.google.protobuf.Timestamp
+import com.google.protobuf.util.Timestamps
+import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
 import io.spine.server.delivery.CatchUp
 import io.spine.server.delivery.CatchUpId
@@ -24,6 +28,7 @@ import io.spine.server.storage.datastore.record.given.HistoryStorageTestEnv.jour
 import io.spine.server.storage.datastore.record.given.HistoryStorageTestEnv.stateHistorySpec
 import io.spine.server.storage.given.GivenStorageProject
 import org.junit.jupiter.api.DisplayName
+import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 @DisplayName("`FrameworkRecords` should")
@@ -60,8 +65,32 @@ internal class FrameworkRecordsSpec {
         FrameworkRecords.includes(GivenStorageProject.messageSpec()) shouldBe false
     }
 
-    @Test
-    fun `provide the default column mapping`() {
-        FrameworkRecords.columnMapping().javaClass shouldBe DsColumnMapping::class.java
+    @Nested
+    @DisplayName("provide the column mapping which")
+    inner class TheMapping {
+
+        private val mapping = FrameworkRecords.columnMapping()
+
+        @Test
+        fun `stores 'Timestamp's as 'int64' nanoseconds`() {
+            val nanos = 1_766_300_000_704_001_075L
+            val time = Timestamps.fromNanos(nanos)
+            mapping.of(Timestamp::class.java).applyTo(time) shouldBe LongValue.of(nanos)
+        }
+
+        @Test
+        fun `fails on a 'Timestamp' out of the 'int64' nanoseconds range`() {
+            val rule = mapping.of(Timestamp::class.java)
+            shouldThrow<ArithmeticException> {
+                rule.applyTo(Timestamps.MAX_VALUE)
+            }
+        }
+
+        @Test
+        fun `stores other types as the default mapping does`() {
+            val text = "framework"
+            mapping.of(String::class.java).applyTo(text) shouldBe
+                    DsColumnMapping().of(String::class.java).applyTo(text)
+        }
     }
 }

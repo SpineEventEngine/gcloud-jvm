@@ -228,8 +228,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      * specification.
      *
      * <p>It is the mapping {@linkplain #columnMapping() set for this factory}, except for
-     * the {@linkplain FrameworkRecords records of the framework}, which always use the mapping
-     * of this library.
+     * the {@linkplain FrameworkRecords records of the framework}, which always use
+     * {@linkplain FrameworkRecords#columnMapping() their own mapping}.
      */
     private ColumnMapping<Value<?>> mappingFor(RecordSpec<?, ?> spec) {
         if (FrameworkRecords.includes(spec)) {
@@ -262,7 +262,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      * Returns the column mapping set for this factory.
      *
      * <p>It applies to the records of the application, but not to the records that
-     * the framework stores for its own needs, which always use {@code DsColumnMapping}.
+     * the framework stores for its own needs. Those always store {@code Timestamp}s as
+     * {@code int64} numbers of nanoseconds since the Unix epoch.
      */
     public final ColumnMapping<Value<?>> columnMapping() {
         return columnMapping;
@@ -444,10 +445,12 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          * <p>Default value is {@link DsColumnMapping}.
          *
          * <p>The mapping applies only to the records of the application. The records that
-         * the framework stores for its own needs always use {@code DsColumnMapping}: the events,
-         * the inbox messages, the catch-up processes, the state history of entities, and
-         * the sessions of the delivery shards. An application cannot change how their columns
-         * are stored.
+         * the framework stores for its own needs have their own mapping, which an application
+         * cannot change: the events, the inbox messages, the catch-up processes, the state
+         * history of entities, and the sessions of the delivery shards. It stores
+         * {@code Timestamp}s as {@code int64} numbers of nanoseconds since the Unix epoch,
+         * as the framework needs their full precision. The columns of other types are stored
+         * as {@code DsColumnMapping} stores them.
          *
          * @param columnMapping
          *         the storage rules for entity columns
