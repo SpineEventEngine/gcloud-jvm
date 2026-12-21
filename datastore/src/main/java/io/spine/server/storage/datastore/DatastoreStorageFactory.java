@@ -102,8 +102,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
     /**
      * The mapping of the values from the Java type system to the types native to Datastore.
      *
-     * <p>Applies to the records of the application, but not to the records that
-     * {@link FrameworkRecords} tells apart as those of the framework.
+     * <p>Applies to the records of the application, but not to
+     * {@linkplain FrameworkRecords the records of the framework}.
      */
     private final ColumnMapping<Value<?>> columnMapping;
 
