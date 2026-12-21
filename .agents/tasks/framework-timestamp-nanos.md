@@ -1,5 +1,5 @@
 ---
-slug: timestamp-columns-int64
+slug: framework-timestamp-nanos
 branch: timestamp-columns-int64
 owner: claude
 status: in-progress
