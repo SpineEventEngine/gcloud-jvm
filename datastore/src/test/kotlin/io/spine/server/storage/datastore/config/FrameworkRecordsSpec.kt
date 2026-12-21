@@ -31,7 +31,7 @@ internal class FrameworkRecordsSpec {
 
     @Test
     fun `include the events`() {
-        FrameworkRecords.include(journalSpec()) shouldBe true
+        FrameworkRecords.includes(journalSpec()) shouldBe true
     }
 
     @Test
@@ -41,23 +41,23 @@ internal class FrameworkRecordsSpec {
             InboxMessage::class.java,
             InboxMessage::getId
         )
-        FrameworkRecords.include(spec) shouldBe true
+        FrameworkRecords.includes(spec) shouldBe true
     }
 
     @Test
     fun `include the catch-up processes`() {
         val spec = RecordSpec(CatchUpId::class.java, CatchUp::class.java, CatchUp::getId)
-        FrameworkRecords.include(spec) shouldBe true
+        FrameworkRecords.includes(spec) shouldBe true
     }
 
     @Test
     fun `include the state history of entities by the type of its identifiers`() {
-        FrameworkRecords.include(stateHistorySpec()) shouldBe true
+        FrameworkRecords.includes(stateHistorySpec()) shouldBe true
     }
 
     @Test
     fun `not include the records of the application`() {
-        FrameworkRecords.include(GivenStorageProject.messageSpec()) shouldBe false
+        FrameworkRecords.includes(GivenStorageProject.messageSpec()) shouldBe false
     }
 
     @Test

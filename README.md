@@ -60,8 +60,8 @@ see [Migrating the event log](docs/event-log-migration.md).
 
 ### Storing time
 
-The columns of the `Timestamp` type are stored as integers: the numbers of nanoseconds since
-the Unix epoch. The date-time values of Datastore keep only microseconds, while the framework
+The columns of the `Timestamp` type are stored as integers: the number of nanoseconds since
+the Unix epoch. Datastore date-time values keep only microseconds, while the framework
 needs the full precision of a `Timestamp`. For example, it reads the events page by page by the
 time of their creation. An integer holds the time from 1677-09-21 to 2262-04-11.
 
@@ -69,13 +69,13 @@ time of their creation. An integer holds the time from 1677-09-21 to 2262-04-11.
 
 An application may set its own column mapping via
 `DatastoreStorageFactory.Builder.setColumnMapping()`. The mapping applies only to the records of
-the application. It does not apply to the records which the framework stores for its own needs:
+the application. It does not apply to the records that the framework stores for its own needs:
 the events, the inbox messages, the catch-up processes, the state history of entities, and
 the sessions of the delivery shards. Their columns always use the default mapping,
 `DsColumnMapping`.
 
-So an application may store `Timestamp`s in its own columns differently, e.g., to keep the time
-out of the range of an integer, without affecting the framework.
+So an application may store `Timestamp`s in its own columns differently, for example, to store
+times outside the range of an integer, without affecting the framework.
 
 ### Configuring Datastore
 

@@ -232,7 +232,7 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      * of this library.
      */
     private ColumnMapping<Value<?>> mappingFor(RecordSpec<?, ?> spec) {
-        if (FrameworkRecords.include(spec)) {
+        if (FrameworkRecords.includes(spec)) {
             return FrameworkRecords.columnMapping();
         }
         return columnMapping;
@@ -261,8 +261,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
     /**
      * Returns the column mapping set for this factory.
      *
-     * <p>It applies to the records of the application, but not to the
-     * {@linkplain FrameworkRecords records of the framework}.
+     * <p>It applies to the records of the application, but not to the records that
+     * the framework stores for its own needs, which always use {@code DsColumnMapping}.
      */
     public final ColumnMapping<Value<?>> columnMapping() {
         return columnMapping;
@@ -443,10 +443,11 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          *
          * <p>Default value is {@link DsColumnMapping}.
          *
-         * <p>The mapping applies only to the records of the application. The records which
-         * the framework stores for its own needs, such as events and inbox messages, always use
-         * {@code DsColumnMapping}. An application cannot change how their columns are stored.
-         * See {@link FrameworkRecords} for the details.
+         * <p>The mapping applies only to the records of the application. The records that
+         * the framework stores for its own needs always use {@code DsColumnMapping}: the events,
+         * the inbox messages, the catch-up processes, the state history of entities, and
+         * the sessions of the delivery shards. An application cannot change how their columns
+         * are stored.
          *
          * @param columnMapping
          *         the storage rules for entity columns

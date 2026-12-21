@@ -42,4 +42,4 @@ the application sets.
       the order within a microsecond.
 - [x] Docs: README, `setColumnMapping()` Javadoc. Delete `docs/inbox-storage-upgrade.md` and
       `.agents/tasks/inbox-received-at-int64.md`.
-- [ ] Bump the version; `./gradlew build dokkaGenerate`; pre-PR; draft PR.
+- [x] Bump the version; `./gradlew build dokkaGenerate`; pre-PR; draft PR.

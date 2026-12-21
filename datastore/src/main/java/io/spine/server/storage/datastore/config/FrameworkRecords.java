@@ -28,11 +28,11 @@ import io.spine.server.storage.RecordSpec;
 import static com.google.common.base.Preconditions.checkNotNull;
 
 /**
- * The records which the framework stores for its own needs.
+ * The records that the framework stores for its own needs.
  *
- * <p>The columns of these records always use {@linkplain #columnMapping() the mapping of this
- * library}. The mapping which an application sets via
- * {@link io.spine.server.storage.datastore.DatastoreStorageFactory.Builder#setColumnMapping(ColumnMapping)
+ * <p>The columns of these records always use {@linkplain #columnMapping() the default mapping
+ * of this library}. The mapping that an application sets via
+ * {@link io.spine.server.storage.datastore.DatastoreStorageFactory.Builder#setColumnMapping
  * DatastoreStorageFactory.Builder.setColumnMapping()} applies only to the records of
  * the application. The framework relies on the format of these columns. For example, it reads
  * the events page by page by the time of their creation, so the stored time must keep
@@ -49,8 +49,8 @@ import static com.google.common.base.Preconditions.checkNotNull;
  *         stores.
  * </ul>
  *
- * <p>The state history is told apart by the type of its identifiers. The source type of its
- * records is the class of the entity state, the same as for the storage of the entities.
+ * <p>The state history is told apart by the type of its identifiers, because the source type
+ * of its records is the class of the entity state, as for the storage of the entities.
  */
 @Internal
 public final class FrameworkRecords {
@@ -66,7 +66,7 @@ public final class FrameworkRecords {
      * Tells whether the records of the given specification are stored by the framework
      * for its own needs.
      */
-    public static boolean include(RecordSpec<?, ?> spec) {
+    public static boolean includes(RecordSpec<?, ?> spec) {
         checkNotNull(spec);
         return sourceTypes.contains(spec.sourceType())
                 || spec.idType().equals(EntityStateKey.class);

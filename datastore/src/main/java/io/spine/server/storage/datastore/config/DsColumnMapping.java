@@ -166,15 +166,16 @@ public class DsColumnMapping extends AbstractColumnMapping<Value<?>> {
      * Returns the default mapping from {@link Timestamp} to {@link LongValue}.
      *
      * <p>The stored value is the number of nanoseconds since the Unix epoch. It keeps the full
-     * precision of a {@code Timestamp}, unlike the date-time values of Datastore, which keep
+     * precision of a {@code Timestamp}, unlike Datastore date-time values, which keep
      * only microseconds.
      *
      * <p>An {@code int64} value holds the time from 1677-09-21 to 2262-04-11. Storing a time
-     * out of this range fails. An application which stores such times in its own columns may
-     * map {@code Timestamp}s differently, see {@link #customMapping()}.
+     * out of this range fails with an {@code ArithmeticException}. An application that stores
+     * such times in its own columns may map {@code Timestamp}s differently;
+     * see {@link #customMapping()}.
      *
-     * <p>The records which the framework stores for its own needs always use this mapping,
-     * see {@link FrameworkRecords}.
+     * <p>The records that the framework stores for its own needs, such as events and inbox
+     * messages, always use this mapping.
      */
     @SuppressWarnings({
             "UnnecessaryLambda" /* For brevity.*/,
