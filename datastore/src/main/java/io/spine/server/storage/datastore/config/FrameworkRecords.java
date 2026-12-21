@@ -25,6 +25,7 @@ import io.spine.annotation.Internal;
 import io.spine.core.Event;
 import io.spine.server.delivery.CatchUp;
 import io.spine.server.delivery.InboxMessage;
+import io.spine.server.delivery.ShardSessionRecord;
 import io.spine.server.entity.EntityStateKey;
 import io.spine.server.storage.ColumnMapping;
 import io.spine.server.storage.ColumnTypeMapping;
@@ -56,13 +57,14 @@ import static com.google.common.base.Preconditions.checkNotNull;
  * </ul>
  *
  * <p>The state history is told apart by the type of its identifiers, because the source type
- * of its records is the class of the entity state, as for the storage of the entities.
+ * of its records is the class of the entity state, as it is for the entity storage.
  */
 @Internal
 public final class FrameworkRecords {
 
     private static final ImmutableSet<Class<? extends Message>> sourceTypes =
-            ImmutableSet.of(Event.class, InboxMessage.class, CatchUp.class);
+            ImmutableSet.of(Event.class, InboxMessage.class, CatchUp.class,
+                            ShardSessionRecord.class);
 
     /** Prevents instantiation of this utility class. */
     private FrameworkRecords() {
@@ -91,7 +93,7 @@ public final class FrameworkRecords {
     /**
      * The mapping of the columns of the framework records.
      *
-     * <p>Datastore date-time values keep only microseconds. The framework needs the full
+     * <p>Datastore date-time values keep only microseconds, rounding the nanoseconds down. The framework needs the full
      * precision of a {@code Timestamp}: it reads its records page by page by time and compares
      * the stored times exactly. An {@code int64} value holds the time from 1677-09-21
      * to 2262-04-11, which is enough for the times of the framework operations.

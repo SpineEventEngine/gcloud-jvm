@@ -12,9 +12,9 @@
  * and limitations under the License.
  */
 
-
 package io.spine.server.storage.datastore.config
 
+import com.google.cloud.Timestamp.ofTimeSecondsAndNanos
 import com.google.cloud.datastore.Query
 import com.google.cloud.datastore.Value
 import com.google.cloud.datastore.ValueType
@@ -70,10 +70,14 @@ import com.google.protobuf.Any as ProtoAny
 
 /**
  * Tests that the records that the framework stores for its own needs keep their
- * `Timestamp`s as `int64` nanoseconds, whatever column mapping the application sets.
+ * `Timestamp`s as `int64` nanoseconds, whatever column mapping the application sets,
+ * while the records of the application follow its mapping.
  *
- * Most tests use a column mapping that stores `Timestamp`s as strings, standing for
- * the mapping customized by an application.
+ * Most tests use [TimestampAsString] for the mapping of the application. Neither
+ * the default mapping nor the mapping of the framework records stores strings, so
+ * the type of a stored value tells which mapping was applied.
+ *
+ * With the default mapping, the application's `Timestamp`s are Datastore date-time values.
  */
 @DisplayName("`FrameworkRecords` should")
 @EmulatorTest
@@ -174,6 +178,18 @@ internal class FrameworkRecordsIgTest {
         stored.get() shouldBe Timestamps.toString(project.dueDate)
     }
 
+    @Test
+    fun `read the events created within the same microsecond in their order`() {
+        val start = Timestamps.fromSeconds(currentTime().seconds)
+        val events = (0L..2L).map { newEvent(Timestamps.add(start, Durations.fromNanos(it))) }
+        val eventStore = factory.createEventStore(eventStoreContext)
+        // Store in the reversed order, so that it does not match the expected one.
+        events.reversed().forEach(eventStore::append)
+
+        eventStore.read() shouldContainExactly events
+        eventStore.read(after = events[0].context.timestamp) shouldContainExactly events.drop(1)
+    }
+
     @Nested
     @DisplayName("with the default column mapping")
     inner class DefaultMapping {
@@ -181,7 +197,7 @@ internal class FrameworkRecordsIgTest {
         private val defaultFactory = TestDatastoreStorageFactory.local()
 
         @AfterEach
-        fun clearData() {
+        fun clearDefaultFactory() {
             defaultFactory.tearDown()
         }
 
@@ -205,20 +221,13 @@ internal class FrameworkRecordsIgTest {
                 StgProjectColumns.due_date.name().value()
             )
 
+            val dueDate = project.dueDate
             stored.type shouldBe ValueType.TIMESTAMP
+            stored.get() shouldBe ofTimeSecondsAndNanos(
+                dueDate.seconds,
+                dueDate.nanos - dueDate.nanos % NANOS_PER_MICROSECOND
+            )
         }
-    }
-
-    @Test
-    fun `read the events created within the same microsecond in their order`() {
-        val start = Timestamps.fromSeconds(currentTime().seconds)
-        val events = (0L..2L).map { newEvent(Timestamps.add(start, Durations.fromNanos(it))) }
-        val eventStore = factory.createEventStore(eventStoreContext)
-        // Store in the reversed order, so that it does not match the expected one.
-        events.reversed().forEach(eventStore::append)
-
-        eventStore.read() shouldContainExactly events
-        eventStore.read(after = events[0].context.timestamp) shouldContainExactly events.drop(1)
     }
 
     private fun newEvent(at: Timestamp = currentTime()): Event {
@@ -252,6 +261,8 @@ internal class FrameworkRecordsIgTest {
          * The name of the column with the time of the last read of a catch-up process.
          */
         const val WHEN_LAST_READ = "when_last_read"
+
+        const val NANOS_PER_MICROSECOND = 1_000
 
         val eventStoreContext: ContextSpec =
             ContextSpec.singleTenant(FrameworkRecordsIgTest::class.java.simpleName)

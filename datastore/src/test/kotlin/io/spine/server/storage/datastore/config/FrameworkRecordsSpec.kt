@@ -19,20 +19,27 @@ import com.google.protobuf.Timestamp
 import com.google.protobuf.util.Timestamps
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.matchers.shouldBe
+import io.spine.base.Time.currentTime
+import io.spine.core.Version
+import io.spine.core.Versions
 import io.spine.server.delivery.CatchUp
 import io.spine.server.delivery.CatchUpId
 import io.spine.server.delivery.InboxMessage
 import io.spine.server.delivery.InboxMessageId
+import io.spine.server.delivery.ShardIndex
+import io.spine.server.delivery.ShardSessionRecord
 import io.spine.server.storage.RecordSpec
 import io.spine.server.storage.datastore.record.given.HistoryStorageTestEnv.journalSpec
 import io.spine.server.storage.datastore.record.given.HistoryStorageTestEnv.stateHistorySpec
 import io.spine.server.storage.given.GivenStorageProject
+import io.spine.testing.UtilityClassTest
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 
 @DisplayName("`FrameworkRecords` should")
-internal class FrameworkRecordsSpec {
+internal class FrameworkRecordsSpec :
+    UtilityClassTest<FrameworkRecords>(FrameworkRecords::class.java) {
 
     @Test
     fun `include the events`() {
@@ -56,6 +63,16 @@ internal class FrameworkRecordsSpec {
     }
 
     @Test
+    fun `include the sessions of the delivery shards`() {
+        val spec = RecordSpec(
+            ShardIndex::class.java,
+            ShardSessionRecord::class.java,
+            ShardSessionRecord::getIndex
+        )
+        FrameworkRecords.includes(spec) shouldBe true
+    }
+
+    @Test
     fun `include the state history of entities by the type of its identifiers`() {
         FrameworkRecords.includes(stateHistorySpec()) shouldBe true
     }
@@ -73,6 +90,7 @@ internal class FrameworkRecordsSpec {
 
         @Test
         fun `stores 'Timestamp's as 'int64' nanoseconds`() {
+            // The last three digits are below the microsecond.
             val nanos = 1_766_300_000_704_001_075L
             val time = Timestamps.fromNanos(nanos)
             mapping.of(Timestamp::class.java).applyTo(time) shouldBe LongValue.of(nanos)
@@ -88,9 +106,9 @@ internal class FrameworkRecordsSpec {
 
         @Test
         fun `stores other types as the default mapping does`() {
-            val text = "framework"
-            mapping.of(String::class.java).applyTo(text) shouldBe
-                    DsColumnMapping().of(String::class.java).applyTo(text)
+            val version = Versions.newVersion(3, currentTime())
+            mapping.of(Version::class.java).applyTo(version) shouldBe
+                    DsColumnMapping().of(Version::class.java).applyTo(version)
         }
     }
 }

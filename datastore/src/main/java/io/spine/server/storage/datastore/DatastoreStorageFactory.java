@@ -447,10 +447,10 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          * <p>The mapping applies only to the records of the application. The records that
          * the framework stores for its own needs have their own mapping, which an application
          * cannot change: the events, the inbox messages, the catch-up processes, the state
-         * history of entities, and the sessions of the delivery shards. It stores
+         * history of entities, and the sessions of the delivery shards. That mapping stores
          * {@code Timestamp}s as {@code int64} numbers of nanoseconds since the Unix epoch,
-         * as the framework needs their full precision. The columns of other types are stored
-         * as {@code DsColumnMapping} stores them.
+         * as the framework needs their full precision. For the columns of other types,
+         * it follows {@code DsColumnMapping}.
          *
          * @param columnMapping
          *         the storage rules for entity columns

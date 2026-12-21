@@ -42,10 +42,10 @@ Datastore date-time type as the default for the application's own columns.
       `InboxColumnMapping`.
 - [x] Keep `DsColumnMapping.ofTimestamp()` → `TimestampValue`; bring #214's `ColumnPredicate`
       rounding and its tests.
-- [ ] Tests: `FrameworkRecordsSpec`; an emulator test that a custom mapping does not reach
+- [x] Tests: `FrameworkRecordsSpec`; an emulator test that a custom mapping does not reach
       the framework records, that the default mapping stores app `Timestamp`s as date-time
       values, and that the event store keeps the order within a microsecond.
-- [ ] Docs: README, `setColumnMapping()` Javadoc, `DsColumnMapping.ofTimestamp()` Javadoc.
+- [x] Docs: README, `setColumnMapping()` Javadoc, `DsColumnMapping.ofTimestamp()` Javadoc.
       Delete `docs/inbox-storage-upgrade.md` and `.agents/tasks/inbox-received-at-int64.md`.
 - [ ] `./gradlew build dokkaGenerate`; pre-PR; update the PR description; mark ready after
       green CI.

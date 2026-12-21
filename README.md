@@ -67,14 +67,15 @@ The records that the framework stores for its own needs are different: the event
 messages, the catch-up processes, the state history of entities, and the sessions of
 the delivery shards. Their `Timestamp` columns are stored as integers: the number of
 nanoseconds since the Unix epoch. The framework needs the full precision of a `Timestamp`.
-For example, it reads the events page by page by the time of their creation. An integer holds
-the time from 1677-09-21 to 2262-04-11.
+For example, it reads the events page by page by the time of their creation. A 64-bit integer
+holds the time from 1677-09-21 to 2262-04-11.
 
-#### The framework records cannot be customized
+#### The column mapping of the framework records cannot be customized
 
 An application may set its own column mapping via
 `DatastoreStorageFactory.Builder.setColumnMapping()`. The mapping applies only to the records of
-the application. It does not apply to the framework records, which always use their own mapping.
+the application. It does not apply to the records of the framework listed above, which always
+use their own mapping.
 
 ### Configuring Datastore
 
