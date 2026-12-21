@@ -14,6 +14,7 @@
 
 package io.spine.server.storage.datastore.record;
 
+import com.google.protobuf.util.Timestamps;
 import io.spine.server.storage.DelegatingRecordStorageTest;
 import io.spine.server.storage.StorageFactory;
 import io.spine.server.storage.datastore.BigDataTester;
@@ -90,7 +91,6 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
 
     @Test
     @DisplayName("persist entity columns beside the corresponding record")
-    @SuppressWarnings("ProtoTimestampGetSecondsGetNano") /* Compares points in time.*/
     void testPersistColumns() {
         var id = newId();
         var project = newStorageRecord(id);
@@ -125,10 +125,8 @@ final class DsRecordStorageTest extends DelegatingRecordStorageTest {
         assertEquals(expectedName,
                      datastoreEntity.getString(name.name()
                                                    .value()));
-        var actualDueDate =
-                datastoreEntity.getTimestamp(due_date.name()
-                                                     .value());
-        assertEquals(expectedDueDate.getSeconds(), actualDueDate.getSeconds());
-        assertEquals(expectedDueDate.getNanos(), actualDueDate.getNanos());
+        var actualDueDate = datastoreEntity.getLong(due_date.name()
+                                                            .value());
+        assertEquals(Timestamps.toNanos(expectedDueDate), actualDueDate);
     }
 }

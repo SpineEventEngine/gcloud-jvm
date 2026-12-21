@@ -1,0 +1,83 @@
+/*
+ * Copyright 2026 CodeMatters, Lda.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file
+ * except in compliance with the License. You may obtain a copy of the License at
+ *
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed under
+ * the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+ * either express or implied. See the License for the specific language governing permissions
+ * and limitations under the License.
+ */
+
+package io.spine.server.storage.datastore.config;
+
+import com.google.cloud.datastore.Value;
+import com.google.common.collect.ImmutableSet;
+import com.google.protobuf.Message;
+import io.spine.annotation.Internal;
+import io.spine.core.Event;
+import io.spine.server.delivery.CatchUp;
+import io.spine.server.delivery.InboxMessage;
+import io.spine.server.entity.EntityStateKey;
+import io.spine.server.storage.ColumnMapping;
+import io.spine.server.storage.RecordSpec;
+
+import static com.google.common.base.Preconditions.checkNotNull;
+
+/**
+ * The records which the framework stores for its own needs.
+ *
+ * <p>The columns of these records always use {@linkplain #columnMapping() the mapping of this
+ * library}. The mapping which an application sets via
+ * {@link io.spine.server.storage.datastore.DatastoreStorageFactory.Builder#setColumnMapping(ColumnMapping)
+ * DatastoreStorageFactory.Builder.setColumnMapping()} applies only to the records of
+ * the application. The framework relies on the format of these columns. For example, it reads
+ * the events page by page by the time of their creation, so the stored time must keep
+ * the nanoseconds.
+ *
+ * <p>The framework records are:
+ * <ul>
+ *     <li>the {@link Event}s of the event store and of the event history of entities;
+ *     <li>the {@link InboxMessage}s;
+ *     <li>the states of the {@link CatchUp} processes;
+ *     <li>the state history of entities, which has {@link EntityStateKey}s as identifiers;
+ *     <li>the sessions of the delivery shards, which
+ *         {@link io.spine.server.storage.datastore.delivery.DsSessionStorage DsSessionStorage}
+ *         stores.
+ * </ul>
+ *
+ * <p>The state history is told apart by the type of its identifiers. The source type of its
+ * records is the class of the entity state, the same as for the storage of the entities.
+ */
+@Internal
+public final class FrameworkRecords {
+
+    private static final ImmutableSet<Class<? extends Message>> sourceTypes =
+            ImmutableSet.of(Event.class, InboxMessage.class, CatchUp.class);
+
+    /** Prevents instantiation of this utility class. */
+    private FrameworkRecords() {
+    }
+
+    /**
+     * Tells whether the records of the given specification are stored by the framework
+     * for its own needs.
+     */
+    public static boolean include(RecordSpec<?, ?> spec) {
+        checkNotNull(spec);
+        return sourceTypes.contains(spec.sourceType())
+                || spec.idType().equals(EntityStateKey.class);
+    }
+
+    /**
+     * Returns the column mapping for the framework records.
+     *
+     * <p>It is the default mapping of this library, {@link DsColumnMapping}.
+     */
+    public static ColumnMapping<Value<?>> columnMapping() {
+        return new DsColumnMapping();
+    }
+}

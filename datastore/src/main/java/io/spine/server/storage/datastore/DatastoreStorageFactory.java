@@ -26,7 +26,6 @@ import io.spine.core.BoundedContextName;
 import io.spine.logging.WithLogging;
 import io.spine.server.Application;
 import io.spine.server.ContextSpec;
-import io.spine.server.delivery.InboxMessage;
 import io.spine.server.delivery.InboxStorage;
 import io.spine.server.storage.ColumnMapping;
 import io.spine.server.storage.RecordSpec;
@@ -38,11 +37,11 @@ import io.spine.server.storage.datastore.config.CreateEntityStorage;
 import io.spine.server.storage.datastore.config.CreateRecordStorage;
 import io.spine.server.storage.datastore.config.CustomStorages;
 import io.spine.server.storage.datastore.config.DsColumnMapping;
+import io.spine.server.storage.datastore.config.FrameworkRecords;
 import io.spine.server.storage.datastore.config.RecordLayout;
 import io.spine.server.storage.datastore.config.RecordLayouts;
 import io.spine.server.storage.datastore.config.StorageConfiguration;
 import io.spine.server.storage.datastore.config.TxSettings;
-import io.spine.server.storage.datastore.delivery.InboxColumnMapping;
 import io.spine.server.storage.datastore.record.DsEntitySpec;
 import io.spine.server.storage.datastore.record.DsRecordStorage;
 import io.spine.server.storage.datastore.tenant.DatastoreTenants;
@@ -101,6 +100,8 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
 
     /**
      * The mapping of the values from the Java type system to the types native to Datastore.
+     *
+     * <p>Applies to the records of the application, but not to {@link FrameworkRecords}.
      */
     private final ColumnMapping<Value<?>> columnMapping;
 
@@ -227,12 +228,12 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
      * specification.
      *
      * <p>It is the mapping {@linkplain #columnMapping() set for this factory}, except for
-     * {@link InboxMessage}s, which have {@linkplain InboxColumnMapping their own rule}
-     * for {@code Timestamp}s.
+     * the {@linkplain FrameworkRecords records of the framework}, which always use the mapping
+     * of this library.
      */
     private ColumnMapping<Value<?>> mappingFor(RecordSpec<?, ?> spec) {
-        if (spec.sourceType().equals(InboxMessage.class)) {
-            return new InboxColumnMapping(columnMapping);
+        if (FrameworkRecords.include(spec)) {
+            return FrameworkRecords.columnMapping();
         }
         return columnMapping;
     }
@@ -259,6 +260,9 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
 
     /**
      * Returns the column mapping set for this factory.
+     *
+     * <p>It applies to the records of the application, but not to the
+     * {@linkplain FrameworkRecords records of the framework}.
      */
     public final ColumnMapping<Value<?>> columnMapping() {
         return columnMapping;
@@ -439,9 +443,10 @@ public class DatastoreStorageFactory implements StorageFactory, WithLogging {
          *
          * <p>Default value is {@link DsColumnMapping}.
          *
-         * <p>The rule for {@link com.google.protobuf.Timestamp Timestamp} does not apply to
-         * {@link InboxMessage}s. The time of receiving them is always stored as an {@code int64}
-         * number of nanoseconds since the Unix epoch.
+         * <p>The mapping applies only to the records of the application. The records which
+         * the framework stores for its own needs, such as events and inbox messages, always use
+         * {@code DsColumnMapping}. An application cannot change how their columns are stored.
+         * See {@link FrameworkRecords} for the details.
          *
          * @param columnMapping
          *         the storage rules for entity columns

@@ -33,9 +33,9 @@ import com.google.cloud.datastore.DoubleValue;
 import com.google.cloud.datastore.LongValue;
 import com.google.cloud.datastore.NullValue;
 import com.google.cloud.datastore.StringValue;
-import com.google.cloud.datastore.TimestampValue;
 import com.google.cloud.datastore.Value;
 import com.google.protobuf.ByteString;
+import com.google.protobuf.util.Timestamps;
 import io.spine.base.Time;
 import io.spine.core.Version;
 import io.spine.string.Stringifiers;
@@ -47,7 +47,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import static com.google.cloud.Timestamp.ofTimeSecondsAndNanos;
 import static com.google.common.truth.Truth.assertThat;
 import static io.spine.base.Time.currentTime;
 import static java.nio.charset.StandardCharsets.UTF_8;
@@ -135,12 +134,10 @@ final class DsColumnMappingTest {
         }
 
         @Test
-        @DisplayName("`Timestamp` as `TimestampValue`")
-        void timestampAsTimestampValue() {
+        @DisplayName("`Timestamp` as `LongValue` of nanoseconds")
+        void timestampAsNanos() {
             var timestamp = currentTime();
-            assertConverts(timestamp, TimestampValue.of(
-                    ofTimeSecondsAndNanos(timestamp.getSeconds(), timestamp.getNanos())
-            ));
+            assertConverts(timestamp, LongValue.of(Timestamps.toNanos(timestamp)));
         }
 
         @Test
