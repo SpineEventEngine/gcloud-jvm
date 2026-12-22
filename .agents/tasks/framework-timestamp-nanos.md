@@ -52,3 +52,5 @@ Datastore date-time type as the default for the application's own columns.
 - [x] Use core-jvm's `io.spine.server.storage.FrameworkRecords` (core-jvm#1830,
       `2.0.0-SNAPSHOT.1082`) instead of the local list; keep only the mapping here, as
       `config/FrameworkColumnMapping`. CI passes only after core-jvm#1830 is published.
+- [x] Bump core-jvm to `2.0.0-SNAPSHOT.1083`, the first version with `FrameworkRecords` whose
+      artifacts are attested: `.1082` was published only in part, and never attested.
