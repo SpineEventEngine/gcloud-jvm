@@ -57,12 +57,12 @@ internal class InboxMessageFormatIgTest {
     }
 
     @Test
-    fun `store the time of receiving as 'int64'`() {
+    fun `store the time of receiving as 'LongValue' nanoseconds`() {
         assertStoresTimeAsLong(factory)
     }
 
     @Test
-    fun `store the time of receiving as 'int64' if a custom column mapping is set`() {
+    fun `store the time of receiving as 'LongValue' nanoseconds despite a custom mapping`() {
         assertStoresTimeAsLong(customized)
     }
 

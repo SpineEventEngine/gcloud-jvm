@@ -58,12 +58,24 @@ The event store of each Bounded Context lands in its own Datastore kind, such as
 `spine.core.Event` kind shared by all contexts should migrate the stored events;
 see [Migrating the event log](docs/event-log-migration.md).
 
-### Upgrading the inbox storage
+### Storing time
 
-Starting with version `2.0.0-SNAPSHOT.260`, the time of receiving an `InboxMessage` is stored as
-an integer. Let the application deliver its pending messages before upgrading, and do not run
-the old and the new versions side by side; see
-[Upgrading the inbox storage](docs/inbox-storage-upgrade.md).
+By default, the columns of the `Timestamp` type are stored as Datastore date-time values.
+These keep the time to the microsecond, which is enough for the values of a domain.
+
+The records that the framework stores for its own needs are different: the events, the inbox
+messages, the catch-up processes, the state history of entities, and the sessions of
+the delivery shards. Their `Timestamp` columns are stored as the number of nanoseconds since
+the Unix epoch, in Datastore `LongValue`s. The framework needs the full precision of
+a `Timestamp`. For example, it reads the events page by page by the time of their creation.
+A `LongValue` of nanoseconds holds the time from 1677-09-21 to 2262-04-11.
+
+#### The column mapping of the framework records cannot be customized
+
+An application may set its own column mapping via
+`DatastoreStorageFactory.Builder.setColumnMapping()`. The mapping applies only to the records of
+the application. It does not apply to the records of the framework listed above, which always
+use their own mapping.
 
 ### Configuring Datastore
 
