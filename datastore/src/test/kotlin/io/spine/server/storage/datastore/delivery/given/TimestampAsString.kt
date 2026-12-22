@@ -26,9 +26,7 @@ import io.spine.server.storage.datastore.config.DsColumnMapping
  * A column mapping which stores [Timestamp]s as strings, overriding the default rule
  * of [DsColumnMapping].
  *
- * Stands for the mapping customized by an application. The type of the stored value tells
- * whether this rule was applied: neither the default rule nor the one for `InboxMessage`s
- * produces strings.
+ * Stands for the mapping customized by an application.
  */
 internal class TimestampAsString : DsColumnMapping() {
 

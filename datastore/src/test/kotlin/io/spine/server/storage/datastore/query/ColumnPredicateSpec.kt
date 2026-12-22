@@ -16,12 +16,16 @@ package io.spine.server.storage.datastore.query
 
 import com.google.cloud.datastore.Entity
 import com.google.cloud.datastore.Key
+import com.google.protobuf.timestamp
+import com.google.protobuf.util.Durations
+import com.google.protobuf.util.Timestamps
 import io.kotest.matchers.shouldBe
 import io.spine.server.storage.datastore.config.DsColumnMapping
 import io.spine.test.storage.StgProject
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
+import com.google.cloud.Timestamp as DatastoreTimestamp
 
 /**
  * Tests [ColumnPredicate] against its documented contract: `test(entity)` returns
@@ -40,15 +44,21 @@ internal class ColumnPredicateSpec {
 
     private val idColumn = StgProject.Column.idString().name().value()
     private val internalColumn = StgProject.Column.internal().name().value()
+    private val dueDateColumn = StgProject.Column.dueDate().name().value()
 
     private fun predicateFor(query: StgProject.Query) =
         ColumnPredicate(query.subject(), adapter)
 
     /** Builds an in-memory entity, setting only the columns passed as non-`null`. */
-    private fun entity(id: String? = null, internal: Boolean? = null): Entity {
+    private fun entity(
+        id: String? = null,
+        internal: Boolean? = null,
+        dueDate: DatastoreTimestamp? = null
+    ): Entity {
         val builder = Entity.newBuilder(key())
         id?.let { builder.set(idColumn, it) }
         internal?.let { builder.set(internalColumn, it) }
+        dueDate?.let { builder.set(dueDateColumn, it) }
         return builder.build()
     }
 
@@ -250,6 +260,60 @@ internal class ColumnPredicateSpec {
         @Test
         fun `reject an entity that satisfies no inner alternative`() {
             nestedPredicate().test(entity(id = "99", internal = true)) shouldBe false
+        }
+    }
+
+    /**
+     * Datastore stores timestamps precise only to the microsecond, rounding the rest down,
+     * so the entity read by its ID holds the time of its record rounded down.
+     */
+    @Nested inner class
+    `With a 'Timestamp' parameter` {
+
+        private val epochSeconds = 1_766_000_000L
+
+        /** The time of the record, with nanos below the microsecond. */
+        private val time = timestamp {
+            seconds = epochSeconds
+            nanos = 704_001_875
+        }
+
+        /** The entity as Datastore returns it for the record. */
+        private val stored = entity(
+            dueDate = DatastoreTimestamp.ofTimeSecondsAndNanos(epochSeconds, 704_001_000)
+        )
+
+        @Test
+        fun `match the entity by the time of its record`() {
+            val predicate = predicateFor(StgProject.query().dueDate().`is`(time).build())
+
+            predicate.test(stored) shouldBe true
+        }
+
+        @Test
+        fun `match the entity by a non-strict lower bound at the time of its record`() {
+            val predicate = predicateFor(
+                StgProject.query().dueDate().isGreaterOrEqualTo(time).build()
+            )
+
+            predicate.test(stored) shouldBe true
+        }
+
+        @Test
+        fun `reject the entity by a strict upper bound at the time of its record`() {
+            val predicate = predicateFor(StgProject.query().dueDate().isLessThan(time).build())
+
+            predicate.test(stored) shouldBe false
+        }
+
+        @Test
+        fun `compare the time to the microsecond, as a Datastore query does`() {
+            val earlierInSameMicrosecond = Timestamps.subtract(time, Durations.fromNanos(1))
+            val predicate = predicateFor(
+                StgProject.query().dueDate().isLessThan(earlierInSameMicrosecond).build()
+            )
+
+            predicate.test(stored) shouldBe false
         }
     }
 }

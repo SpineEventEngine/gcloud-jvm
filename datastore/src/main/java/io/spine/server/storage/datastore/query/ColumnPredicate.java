@@ -14,6 +14,7 @@
 
 package io.spine.server.storage.datastore.query;
 
+import com.google.cloud.Timestamp;
 import com.google.cloud.datastore.Entity;
 import com.google.common.collect.ImmutableList;
 import com.google.protobuf.Message;
@@ -30,6 +31,8 @@ import static io.spine.util.Exceptions.newIllegalArgumentException;
  * Tests if a Datastore Entity matches the parameters defined
  * by the {@linkplain Subject query subject}.
  *
+ * <p>Timestamps are compared to the microsecond, as a Datastore query compares them.
+ *
  * @param <I>
  *         the type of the identifiers of the queried records
  * @param <R>
@@ -38,6 +41,8 @@ import static io.spine.util.Exceptions.newIllegalArgumentException;
  *         FilterAdapter}, therefore cannot be made {@code static}.
  */
 final class ColumnPredicate<I, R extends Message> implements Predicate<Entity> {
+
+    private static final int NANOS_PER_MICROSECOND = 1_000;
 
     private final Subject<I, R> querySubject;
     private final FilterAdapter adapter;
@@ -150,11 +155,34 @@ final class ColumnPredicate<I, R extends Message> implements Predicate<Entity> {
             return false;
         }
         var typedActual = entity.getValue(columnName);
-        var actual = typedActual.get();
+        var actual = asStored(typedActual.get());
         var typedExpected = adapter.transformValue(parameter);
-        var expected = typedExpected.get();
+        var expected = asStored(typedExpected.get());
         var operator = parameter.operator();
         var result = operator.eval(actual, expected);
         return result;
+    }
+
+    /**
+     * Returns the given value as Datastore stores it.
+     *
+     * <p>Datastore stores date-time values precise only to the microsecond, rounding
+     * the rest down. A Datastore query compares them to the microsecond too. This method
+     * rounds a {@code Timestamp} down to the microsecond, so that the entities read by
+     * their IDs are matched the same way as the entities found by a Datastore query.
+     *
+     * <p>A {@code Timestamp} that has no digits below the microsecond, such as one read
+     * from Datastore, is returned as is. So are the values of other types.
+     */
+    private static @Nullable Object asStored(@Nullable Object value) {
+        if (!(value instanceof Timestamp timestamp)) {
+            return value;
+        }
+        var nanos = timestamp.getNanos();
+        var belowMicros = nanos % NANOS_PER_MICROSECOND;
+        if (belowMicros == 0) {
+            return timestamp;
+        }
+        return Timestamp.ofTimeSecondsAndNanos(timestamp.getSeconds(), nanos - belowMicros);
     }
 }

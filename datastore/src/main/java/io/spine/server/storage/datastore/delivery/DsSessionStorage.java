@@ -23,6 +23,7 @@ import io.spine.server.delivery.ShardSessionRecord;
 import io.spine.server.storage.RecordSpec;
 import io.spine.server.storage.RecordWithColumns;
 import io.spine.server.storage.datastore.DatastoreStorageFactory;
+import io.spine.server.storage.datastore.config.FrameworkColumnMapping;
 import io.spine.server.storage.datastore.config.StorageConfiguration;
 import io.spine.server.storage.datastore.config.TxSetting;
 import io.spine.server.storage.datastore.record.DsEntitySpec;
@@ -80,7 +81,7 @@ public final class DsSessionStorage
                 .withDatastore(wrapper)
                 .withRecordSpec(newRecordSpec())
                 .withContext(context)
-                .withMapping(factory.columnMapping())
+                .withMapping(new FrameworkColumnMapping())
                 .withTxSetting(TxSetting.enabled())
                 .build();
         return config;
