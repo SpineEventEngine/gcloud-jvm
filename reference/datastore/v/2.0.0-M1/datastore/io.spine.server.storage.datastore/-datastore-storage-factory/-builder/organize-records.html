@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html class="no-js" lang="en">
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1" charset="UTF-8">
+    <title>organizeRecords</title>
+    <link href="../../../../images/logo-icon.svg" rel="icon" type="image/svg">
+        <script>var pathToRoot = "../../../../";</script>
+    <script>document.documentElement.classList.replace("no-js", "js");</script>
+    <script>const storage = localStorage.getItem("dokka-dark-mode")
+      if (storage == null) {
+        const osDarkSchemePreferred = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+        if (osDarkSchemePreferred === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      } else {
+        const savedDarkMode = JSON.parse(storage)
+        if (savedDarkMode === true) {
+          document.getElementsByTagName("html")[0].classList.add("theme-dark")
+        }
+      }
+    </script>
+<script type="text/javascript" src="../../../../scripts/sourceset_dependencies.js" async="async"></script>
+<link href="../../../../styles/style.css" rel="Stylesheet">
+<link href="../../../../styles/main.css" rel="Stylesheet">
+<link href="../../../../styles/prism.css" rel="Stylesheet">
+<link href="../../../../styles/logo-styles.css" rel="Stylesheet">
+<link href="../../../../ui-kit/ui-kit.min.css" rel="Stylesheet">
+<script type="text/javascript" src="../../../../scripts/safe-local-storage_blocking.js"></script>
+<script type="text/javascript" src="../../../../scripts/navigation-loader.js" async="async"></script>
+<script type="text/javascript" src="../../../../scripts/platform-content-handler.js" async="async"></script>
+<script type="text/javascript" src="../../../../scripts/main.js" defer="defer"></script>
+<script type="text/javascript" src="../../../../scripts/prism.js" async="async"></script>
+<script type="text/javascript" src="../../../../ui-kit/ui-kit.min.js" defer="defer"></script>
+<link href="../../../../images/logo-icon.svg">
+<link href="../../../../styles/custom-styles.css" rel="Stylesheet">
+</head>
+<body>
+<div class="root">
+    <header class="navigation theme-dark" id="navigation-wrapper" role="banner">
+            <a class="library-name--link" href="../../../../index.html" tabindex="1">
+                    datastore
+            </a>
+        <button class="navigation-controls--btn navigation-controls--btn_toc ui-kit_mobile-only" id="toc-toggle"
+                type="button">Toggle table of contents
+        </button>
+        <div class="navigation-controls--break ui-kit_mobile-only"></div>
+        <div class="library-version" id="library-version">
+2.0.0-M1        </div>
+        <div class="navigation-controls">
+        <ul class="filter-section filter-section_loading" id="filter-section" aria-label="Target filter">
+                <button class="platform-tag platform-selector jvm-like" data-active="" aria-pressed="true"
+                        data-filter=":datastore/main">jvm</button>
+            <div class="dropdown filter-section--dropdown" data-role="dropdown" id="filter-section-dropdown">
+                <button class="button button_dropdown filter-section--dropdown-toggle" role="combobox"
+                        data-role="dropdown-toggle"
+                        aria-controls="platform-tags-listbox"
+                        aria-haspopup="listbox"
+                        aria-expanded="false"
+                        aria-label="Toggle source sets"
+                ></button>
+                <ul role="listbox" id="platform-tags-listbox" class="dropdown--list" data-role="dropdown-listbox" aria-label="Target filter">
+                    <div class="dropdown--header"><span>Target filter</span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close target filter">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                        <li role="option" class="dropdown--option platform-selector-option jvm-like" tabindex="0">
+                            <label class="checkbox">
+                                <input type="checkbox" class="checkbox--input" id=":datastore/main"
+                                       data-filter=":datastore/main"/>
+                                <span class="checkbox--icon"></span>
+                                jvm
+                            </label>
+                        </li>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </ul>
+            <button class="navigation-controls--btn navigation-controls--btn_theme" id="theme-toggle-button"
+                    type="button">Switch theme
+            </button>
+            <div class="navigation-controls--btn navigation-controls--btn_search" id="searchBar" role="button">Search in
+                API
+            </div>
+        </div>
+    </header>
+    <div id="container">
+        <nav id="leftColumn" class="sidebar" data-item-type="SECTION" data-item-config='{"defaultSize": 280, "minSize": 200, "maxSize": 400}'>
+            <a class="toc--skip-link" href="#main">Skip to content</a>
+            <div class="dropdown theme-dark_mobile" data-role="dropdown" id="toc-dropdown">
+                <ul role="listbox" id="toc-listbox" class="dropdown--list dropdown--list_toc-list"
+                    data-role="dropdown-listbox" aria-label="Table of contents">
+                    <div class="dropdown--header">
+                            <span>
+                                    datastore
+                            </span>
+                        <button class="button" data-role="dropdown-toggle" aria-label="Close table of contents">
+                            <i class="ui-kit-icon ui-kit-icon_cross"></i>
+                        </button>
+                    </div>
+                    <div class="sidebar--inner" id="sideMenu"></div>
+                </ul>
+                <div class="dropdown--overlay"></div>
+            </div>
+        </nav>
+        <div id="resizer" class="resizer" data-item-type="BAR"></div>
+        <div id="main" data-item-type="SECTION" role="main">
+<div class="main-content" data-page-type="member" id="content" pageIds="datastore::io.spine.server.storage.datastore/DatastoreStorageFactory.Builder/organizeRecords/#java.lang.Class&lt;R&gt;#io.spine.server.storage.datastore.config.RecordLayout&lt;I,R&gt;/PointingToDeclaration//-919872027">
+  <div class="breadcrumbs"><a href="../../../../index.html">datastore</a><span class="delimiter">/</span><a href="../../index.html">io.spine.server.storage.datastore</a><span class="delimiter">/</span><a href="../index.html">DatastoreStorageFactory</a><span class="delimiter">/</span><a href="index.html">Builder</a><span class="delimiter">/</span><span class="current">organizeRecords</span></div>
+  <div class="cover ">
+    <h1 class="cover"><span>organize</span><wbr></wbr><span><span>Records</span></span></h1>
+  </div>
+  <div class="platform-hinted " data-platform-hinted="data-platform-hinted"><div class="content sourceset-dependent-content" data-active="" data-togglable=":datastore/main"><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="com.google.errorprone.annotations/CanIgnoreReturnValue///PointingToDeclaration/"><span class="token annotation builtin">CanIgnoreReturnValue</span></span></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator"> : </span><span data-unresolved-link="com.google.protobuf/Message///PointingToDeclaration/">Message</span><span class="token operator">?</span><span class="token operator">&gt; </span><a href="organize-records.html"><span class="token function">organizeRecords</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">recordType<span class="token operator">: </span><a href="https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html">Class</a><span class="token operator">&lt;</span><a href="organize-records.html">R</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">layout<span class="token operator">: </span><a href="../../../io.spine.server.storage.datastore.config/-record-layout/index.html">RecordLayout</a><span class="token operator">&lt;</span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">DatastoreStorageFactory.Builder</a></div><p class="paragraph">Specified the layout of Datastore Entities to use when operating with the records of a particular type. </p><p class="paragraph">The layout applies only to the storages belonging to no <span data-unresolved-link="io.spine.server.storage/StorageGroup///PointingToDeclaration/">StorageGroup</span>. A layout set for an entity state type organizes the latest-state storage alone, never the history storages of that entity; use <a href="organize-records.html">organizeRecords</a> to organize the grouped storages.</p><span class="kdoc-tag"><h4 class="">Return</h4><p class="paragraph">this instance of <code class="lang-java">Builder</code></p></span><h4 class="tableheader">Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span>record</span><wbr></wbr><span><span>Type</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of stored records</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>layout</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the layout to use</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;I&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of record identifiers</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;R&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of stored records</p></div></div></div></div></div><hr><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="com.google.errorprone.annotations/CanIgnoreReturnValue///PointingToDeclaration/"><span class="token annotation builtin">CanIgnoreReturnValue</span></span></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="organize-records.html">S</a><span class="token operator"> : </span><span data-unresolved-link="io.spine.base/EntityState///PointingToDeclaration/">EntityState</span><span class="token operator">&lt;</span><span class="token keyword">out </span><a href="https://kotlinlang.org/api/core/kotlin-stdlib/kotlin/-any/index.html">Any</a><span class="token operator">&gt;</span><span class="token operator">?</span><span class="token punctuation">, </span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator"> : </span><span data-unresolved-link="com.google.protobuf/Message///PointingToDeclaration/">Message</span><span class="token operator">?</span><span class="token operator">&gt; </span><a href="organize-records.html"><span class="token function">organizeRecords</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">stateType<span class="token operator">: </span><a href="https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html">Class</a><span class="token operator">&lt;</span><a href="organize-records.html">S</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">recordType<span class="token operator">: </span><a href="https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html">Class</a><span class="token operator">&lt;</span><a href="organize-records.html">R</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">layout<span class="token operator">: </span><a href="../../../io.spine.server.storage.datastore.config/-record-layout/index.html">RecordLayout</a><span class="token operator">&lt;</span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">DatastoreStorageFactory.Builder</a></div><p class="paragraph">Specifies the layout of Datastore Entities to use for the <span data-unresolved-link="io.spine.server.storage/StorageGroup///PointingToDeclaration/">grouped</span> storage serving the entities with the specified state type — such as a per-entity history. </p><p class="paragraph">A grouped storage is addressed by the storage group — named by the framework after the entity state type — paired with the type of the stored records. For instance, for the entities with the <code class="lang-java">Project</code> state: </p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">// The event journal of the `Project` entities:
+builder.organizeRecords(Project.class, Event.class,
+                        new FlatLayout&lt;&gt;(Kind.of(&quot;project_journal&quot;)));
+
+// The state history of the `Project` entities:
+builder.organizeRecords(Project.class, EntityRecord.class,
+                        new FlatLayout&lt;&gt;(Kind.of(&quot;project_state_history&quot;)));
+</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">The layout previously set for the same grouped storage, if any, is replaced with this call. </p><p class="paragraph">In case no custom layout is defined, a grouped storage takes a flat layout under the kind <a href="../../-kind/of.html">composed of the group name and the record type</a>. </p><p class="paragraph">It is the responsibility of callers to select a kind that does not collide with the kinds of other storages, including the generated ones.</p><span class="kdoc-tag"><h4 class="">Return</h4><p class="paragraph">this instance of <code class="lang-java">Builder</code></p></span><h4 class="tableheader">Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span>state</span><wbr></wbr><span><span>Type</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the state of the entity served by the grouped storage</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span>record</span><wbr></wbr><span><span>Type</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the records stored by the grouped storage</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>layout</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the layout to use</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;S&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the entity state</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;I&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of record identifiers</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;R&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the stored records</p></div></div></div></div></div><hr><div class="symbol monospace"><div class="block"><div class="block"><span class="token annotation builtin">@</span><span data-unresolved-link="com.google.errorprone.annotations/CanIgnoreReturnValue///PointingToDeclaration/"><span class="token annotation builtin">CanIgnoreReturnValue</span></span></div></div><span class="token keyword">open </span><span class="token keyword">fun </span><span class="token operator">&lt;</span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator"> : </span><span data-unresolved-link="com.google.protobuf/Message///PointingToDeclaration/">Message</span><span class="token operator">?</span><span class="token operator">&gt; </span><a href="organize-records.html"><span class="token function">organizeRecords</span></a><span class="token punctuation">(</span><span class="parameters "><span class="parameter ">context<span class="token operator">: </span><span data-unresolved-link="io.spine.core/BoundedContextName///PointingToDeclaration/">BoundedContextName</span><span class="token punctuation">, </span></span><span class="parameter ">recordType<span class="token operator">: </span><a href="https://cr.openjdk.org/~iris/se/17/latestSpec/api/java.base/java/lang/Class.html">Class</a><span class="token operator">&lt;</span><a href="organize-records.html">R</a><span class="token operator">&gt;</span><span class="token punctuation">, </span></span><span class="parameter ">layout<span class="token operator">: </span><a href="../../../io.spine.server.storage.datastore.config/-record-layout/index.html">RecordLayout</a><span class="token operator">&lt;</span><a href="organize-records.html">I</a><span class="token punctuation">, </span><a href="organize-records.html">R</a><span class="token operator">&gt;</span></span></span><span class="token punctuation">)</span><span class="token operator">: </span><a href="index.html">DatastoreStorageFactory.Builder</a></div><p class="paragraph">Specifies the layout of Datastore Entities to use for the <span data-unresolved-link="io.spine.server.storage/StorageGroup///PointingToDeclaration/">grouped</span> storage serving the Bounded Context with the given name and storing the records of the specified type — such as the event store of the context. For instance: </p><div class="sample-container"><pre><code class="block lang-kotlin" theme="idea">// Storing the event log of the `Billing` context under a custom kind,
+// instead of the derived `Billing-Event`:
+builder.organizeRecords(BoundedContextNames.newName(&quot;Billing&quot;), Event.class,
+                        new FlatLayout&lt;&gt;(Kind.of(&quot;BillingJournal&quot;)));
+</code></pre><span class="copy-tooltip"><div class="copy-popup-wrapper popup-to-left"><span class="copy-popup-icon"></span><span>Content copied to clipboard</span></div><span class="copy-icon"></span></span></div><p class="paragraph">The grouped storage is addressed by the storage group — named by the framework after the context, taking its name verbatim. To address the storage of a System context, spell its name directly, e.g. <code class="lang-java">BoundedContextNames.newName(&quot;Billing_System&quot;)</code>. </p><p class="paragraph">The layout previously set for the same grouped storage, if any, is replaced with this call. The single-type <a href="organize-records.html">record layouts</a> never apply to grouped storages. </p><p class="paragraph">In case no custom layout is defined, the grouped storage takes a flat layout under the kind <a href="../../-kind/of.html">composed of the group name and the record type</a>, e.g. <code class="lang-java">Billing-Event</code>. </p><p class="paragraph">It is the responsibility of callers to select a kind that does not collide with the kinds of other storages, including the generated ones.</p><span class="kdoc-tag"><h4 class="">Return</h4><p class="paragraph">this instance of <code class="lang-java">Builder</code></p></span><h4 class="tableheader">Parameters</h4><div class="table"><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>context</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the name of the Bounded Context served by the grouped storage</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span>record</span><wbr></wbr><span><span>Type</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the records stored by the grouped storage</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>layout</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the layout to use</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;I&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of record identifiers</p></div></div></div></div><div class="table-row table-row_content" data-filterable-current=":datastore/main" data-filterable-set=":datastore/main"><div class="main-subrow keyValue "><div class=""><span class="inline-flex"><div><u><span><span>&lt;R&gt;</span></span></u></div></span></div><div><div class="title"><p class="paragraph">the type of the stored records</p></div></div></div></div></div></div></div>
+</div>
+    <div class="footer">
+        <div class="footer--container">
+            <a href="#content" id="go-to-top-link" class="footer--button footer--button_go-to-top"></a>
+            <div class="footer--content">
+                <div>
+                    <span>Generated by </span>
+                    <a class="footer--link footer--link_external" href="https://github.com/Kotlin/dokka">
+                        Dokka
+                    </a>
+                    <div>Copyright 2026 CodeMatters, Lda.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
