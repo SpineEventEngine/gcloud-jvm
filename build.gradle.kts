@@ -120,8 +120,10 @@ buildscript {
                     io.spine.dependency.local.Compiler.pluginLib,
                     io.spine.dependency.local.Compiler.gradleApi,
                     io.spine.dependency.local.Compiler.params,
-                    // The Compiler plugin requests the ToolBase family at its own version,
-                    // while the CoreJvm Compiler plugin requests the pinned one.
+                    // The Compiler plugin and the CoreJvm Compiler plugin request the
+                    // ToolBase family at different versions, which `failOnVersionConflict()`
+                    // rejects. Besides, Gradle ranks the snapshots above `2.0.0-M1`.
+                    io.spine.dependency.local.ToolBase.archive,
                     io.spine.dependency.local.ToolBase.code,
                     io.spine.dependency.local.ToolBase.fs,
                     io.spine.dependency.local.ToolBase.gradlePluginApi,
