@@ -110,10 +110,30 @@ buildscript {
                     io.spine.dependency.local.Reflect.lib,
                     io.spine.dependency.local.Time.lib,
                     io.spine.dependency.local.Time.javaExtensions,
+                    // The Time plugin, which the CoreJvm Compiler plugin applies, adds
+                    // `spine-time` to modules at the version recorded when the Time
+                    // plugin was built. Without the force, the CoreJvm Compiler plugin
+                    // brings in a snapshot of the Time plugin, and the POMs would
+                    // depend on a `spine-time` snapshot.
+                    io.spine.dependency.local.Time.gradlePlugin,
                     io.spine.dependency.local.Compiler.api,
                     io.spine.dependency.local.Compiler.pluginLib,
                     io.spine.dependency.local.Compiler.gradleApi,
                     io.spine.dependency.local.Compiler.params,
+                    // The Compiler plugin and the CoreJvm Compiler plugin request the
+                    // ToolBase family at different versions, which `failOnVersionConflict()`
+                    // rejects. Without that check, Gradle would pick the snapshot the CoreJvm
+                    // Compiler plugin requests, since it ranks snapshots above milestones.
+                    io.spine.dependency.local.ToolBase.archive,
+                    io.spine.dependency.local.ToolBase.code,
+                    io.spine.dependency.local.ToolBase.fs,
+                    io.spine.dependency.local.ToolBase.gradlePluginApi,
+                    io.spine.dependency.local.ToolBase.javaCode,
+                    io.spine.dependency.local.ToolBase.jvmTools,
+                    io.spine.dependency.local.ToolBase.pluginBase,
+                    io.spine.dependency.local.ToolBase.protoCode,
+                    io.spine.dependency.local.ToolBase.protobufSetupPlugins,
+                    io.spine.dependency.local.ToolBase.rootGradlePlugins,
                     io.spine.dependency.local.CoreJvm.server,
                     logging.lib,
                     logging.libJvm,
